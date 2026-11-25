@@ -618,6 +618,33 @@ def halaman_rit(pdf, tgl, rit, batas_lambat, mulai, akhir):
     fig.text(0.94, 0.035, "Hal. 4", fontsize=8, color="#666", ha="right"); pdf.savefig(fig); return fig
 
 
+def teks_wa(tgl, g, rit, tem, kartu, batas_lambat):
+    """Ringkasan WA (emoji + format WA, lega) yang ikut terkirim bersama PDF ke Fanza."""
+    import re
+    ikon = {"#2563eb": "🌧️", MERAH: "🔴", ORANYE: "🟠", HIJAU: "🟢", ABU: "🅿️"}
+    L = [f"📄 *{'LAPORAN SORE' if SORE else 'LAPORAN HARIAN'} JALAN ALR*", f"📅 {tgl_id(tgl)}",
+         "_06.00 – 17.00_" if SORE else "_Hari tambang 06.00 – 06.00_", "━━━━━━━━━━━━", ""]
+    lam = rit[rit.durasi > batas_lambat]
+    L += [f"🚛 *{g.unit.nunique()} unit* lewat ALR  ·  *{len(rit)} rit* muatan" + (f"  ·  ⚠️ *{len(lam)} rit lambat*" if len(lam) else ""), ""]
+    for c, t, d in tem:
+        if c == HIJAU: continue
+        m = re.match(r"(.*?),\s*((?:jam |\d\d/\d\d ).*?)\.?$", t)
+        judul, jam = (m.group(1), m.group(2)) if m else (t.rstrip("."), "")
+        L.append(f"{ikon.get(c, '•')} *{judul}*")
+        if jam: L.append(f"🕒 {jam}")
+        d = d.replace(" Antre, tertahan, atau jalan jelek.", "").replace(" GPS per menit.", "")
+        d = d.replace("Perkiraan model cuaca. Titik GPS saat hujan terlalu sedikit untuk banding kecepatan.", "_perkiraan model cuaca_")
+        d = d.replace("Titik langganan WA Okt:", "📍 Titik langganan:")
+        if d.strip() and not d.startswith("Median "): L.append(d.strip())
+        L.append("")
+    L += ["━━━━━━━━━━━━", f"📋 *{'PLAN BESOK PAGI' if SORE else 'PLAN HARI INI'}*", ""]
+    angka = "1️⃣ 2️⃣ 3️⃣ 4️⃣ 5️⃣ 6️⃣".split()
+    for i, (tim, judul, isi) in enumerate(kartu[:6]):
+        L += [f"{angka[i]} *{judul}*", f"👷 {tim}", ""]
+    L += ["━━━━━━━━━━━━", "📎 Detail lengkap di PDF di bawah 👇"]
+    return "\n".join(L)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--tgl", required=True); ap.add_argument("--gps", nargs="*"); ap.add_argument("--rit", default=ht.P("data", "rit", "ritase_gps.csv"))
@@ -666,6 +693,8 @@ def main():
         figs = [f_peta, f_ket, f_plan, f_brh]  # rit per unit (halaman_rit) tidak dipakai lagi (permintaan 25 Nov)
     for i, f in enumerate(figs, 1):
         f.savefig(os.path.join(a.out, f"{nama}_hal{i}.jpg"), dpi=130, pil_kwargs={"quality": 90})
+    with open(os.path.join(a.out, nama + "_wa.txt"), "w", encoding="utf-8") as fw:
+        fw.write(teks_wa(tgl, g, rit, tem, plan_kartu(g, rit, tem, trigger, batas, hj), batas))
     print(pdfp, f"{g.unit.nunique()} unit, {len(g)} titik, {len(rit)} rit, {len(tem)} temuan")
     for c, t, s in tem: print(" -", t, "|", s)
 
