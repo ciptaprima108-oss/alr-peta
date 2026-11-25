@@ -172,7 +172,7 @@ def halaman_peta(pdf, tgl, g, hal):
     fig.text(0.06, 0.975, "LAPORAN HARIAN JALAN ALR", fontsize=10, fontweight="bold", color="#b45309")
     fig.text(0.06, 0.955, f"Skema STA Jalan ALR - {tgl_id(tgl)}", fontsize=16, fontweight="bold")
     fig.text(0.06, 0.937, "Warna = kecepatan rata-rata unit WHL yang jalan per 1 KM. Bintang = titik paling lama unit berhenti. STA 0 = 107, STA 29 = BSR.", fontsize=7.5, color="#555")
-    ax = fig.add_axes([0.04, 0.33, 0.92, 0.6]); ax.set_aspect("equal"); ax.axis("off")
+    ax = fig.add_axes([0.02, 0.3, 0.96, 0.635]); ax.set_aspect("equal", adjustable="datalim"); ax.axis("off")
     ax.plot(j.lon, j.lat, color="#374151", lw=11, solid_capstyle="round", zorder=1)
     km_v = {}
     for k in range(STA_BSR):
@@ -183,28 +183,45 @@ def halaman_peta(pdf, tgl, g, hal):
     for s_ in range(0, STA_BSR + 1):
         la, lo = at(s_); big = s_ % 5 == 0
         ax.plot(lo, la, "o", ms=7 if big else 3.5, color="#111" if big else "white", mec="#111", mew=0.8, zorder=3)
+        if s_ in (0, STA_BSR): continue
         ax.text(lo + 0.0025, la + 0.0012, f"STA {s_}" if big else str(s_), fontsize=8 if big else 6, fontweight="bold" if big else "normal", zorder=4)
     d = g[(g.speed <= 3)].copy(); d["c"] = np.floor(d.sta / 0.2 + 1e-9).astype(int)
     d = d[~d.sta.apply(lambda q: bool(ht.zona_bukan_jalan(q)))]
     top = d.groupby("c").agg(n=("unit", "size"), u=("unit", lambda x: sorted(set(x)))).sort_values("n", ascending=False).head(5)
-    bintang = []
+    # bintang: kotak 200 m berdekatan (<= 0,6 km) digabung jadi 1 label pendek di samping bintang (gaya draft 22 Nov)
+    top = top[top.n >= 2].sort_index()
+    grup = []
     for c, x in top.iterrows():
-        if x.n < 2: continue
-        la, lo = at(c * 0.2 + 0.1)
-        ax.plot(lo, la, "*", ms=17, color="#facc15", mec="#111", mew=1, zorder=6)
-        lab = f"STA {int(c * 0.2)}+{int(round((c * 0.2 % 1) * 1000)):03d}: {x.n} jam berhenti\nunit " + ", ".join(u.replace("WHL ", "") for u in x.u[:4])
-        bintang.append((la, lo, lab))
-    xl = j.lon.min() - 0.025; yy = None
-    for la, lo, lab in sorted(bintang, reverse=True):  # label ditumpuk rapi di kiri, garis ke bintang
-        yy = la if yy is None else min(la, yy - 0.011)
-        ax.annotate(lab, (lo, la), xytext=(xl, yy), fontsize=6.5, color=MERAH, fontweight="bold", ha="right", va="center", zorder=7,
-                    bbox=dict(fc="white", ec=MERAH, boxstyle="round,pad=0.25"), arrowprops=dict(arrowstyle="-", color=MERAH, lw=0.8))
+        if grup and c * 0.2 - grup[-1][-1][0] * 0.2 <= 0.6: grup[-1].append((c, x))
+        else: grup.append([(c, x)])
+    from matplotlib.lines import Line2D
+    for gi, gr in enumerate(grup):
+        n = sum(int(x.n) for _, x in gr); unit = sorted({u for _, x in gr for u in x.u})
+        for c, x in gr:
+            la, lo = at(c * 0.2 + 0.1); ax.plot(lo, la, "*", ms=16, color="#facc15", mec="#111", mew=1, zorder=6)
+        s0, s1 = gr[0][0] * 0.2, gr[-1][0] * 0.2
+        sta = f"STA {s0:.1f}".replace(".", ",") + (f"-{s1:.1f}".replace(".", ",") if s1 > s0 else "")
+        lab = f"{sta}\n{n} jam berhenti\nunit " + ", ".join(u.replace("WHL ", "") for u in unit[:3])
+        la, lo = at((s0 + s1) / 2 + 0.1)
+        # label didorong tegak lurus jalan, sisi kiri/kanan selang-seling biar gak numpuk
+        sm = (s0 + s1) / 2 + 0.1; a0, a1 = at(sm - 0.4), at(sm + 0.4)
+        vx, vy = a1[1] - a0[1], a1[0] - a0[0]; nx, ny = -vy, vx; nn = (nx * nx + ny * ny) ** 0.5 or 1
+        tanda = 1 if gi % 2 == 0 else -1; nx, ny = tanda * nx / nn, tanda * ny / nn
+        ax.annotate(lab, (lo, la), xytext=(nx * 34, ny * 34), textcoords="offset points", fontsize=6.5, color=MERAH,
+                    fontweight="bold", ha="left" if nx > 0 else "right", va="center", zorder=7, linespacing=1.15,
+                    bbox=dict(fc="white", ec=MERAH, lw=0.8, boxstyle="round,pad=0.25"), arrowprops=dict(arrowstyle="-", color=MERAH, lw=0.7))
     for nm, s_ in (("BSR", STA_BSR), ("107", 0)):
         la, lo = at(s_); ax.plot(lo, la, "s", ms=15, color="#111", zorder=5); ax.text(lo, la - 0.006, nm, fontsize=12, fontweight="bold", ha="center", va="top")
-    x0, x1 = ax.get_xlim(); y0, y1 = ax.get_ylim(); ax.set_xlim(min(x0, j.lon.min() - 0.075), x1 + 0.02); ax.set_ylim(y0 - 0.01, y1 + 0.01)
-    for k, (c, l) in enumerate([(HIJAU, "Lancar (> 17 km/jam)"), (ORANYE, "Agak pelan (14-17)"), (MERAH, "Pelan / jelek (<= 13)"), ("#d1d5db", "Data kurang")]):
-        fig.patches.append(plt.Rectangle((0.06 + k * 0.22, 0.31), 0.035, 0.008, transform=fig.transFigure, color=c))
-        fig.text(0.1 + k * 0.22, 0.314, l, fontsize=7.5, va="center")
+    dx = (j.lon.max() - j.lon.min()); dy = (j.lat.max() - j.lat.min())
+    xa, xb = j.lon.min() - dx * 0.22, j.lon.max() + dx * 0.1; ya, yb = j.lat.min() - dy * 0.07, j.lat.max() + dy * 0.04
+    rasio = (0.96 * 8.27) / (0.635 * 11.69)  # lebar/tinggi kotak peta (inci)
+    if (xb - xa) / (yb - ya) < rasio: w = (yb - ya) * rasio; xa, xb = (xa + xb) / 2 - w / 2, (xa + xb) / 2 + w / 2
+    else: h = (xb - xa) / rasio; ya, yb = (ya + yb) / 2 - h / 2, (ya + yb) / 2 + h / 2
+    ax.set_xlim(xa, xb); ax.set_ylim(ya, yb)
+    leg = [Line2D([0], [0], color=c, lw=7, label=l) for c, l in [(HIJAU, "Lancar (> 17 km/jam)"), (ORANYE, "Agak pelan (14-17)"),
+           (MERAH, "Pelan / jelek (<= 13)"), ("#d1d5db", "Data kurang")]]
+    leg.append(Line2D([0], [0], marker="*", ms=13, color="none", mfc="#facc15", mec="#111", label="Titik paling lama berhenti"))
+    ax.legend(handles=leg, loc="lower right", frameon=False, fontsize=8.5, handlelength=2.6, labelspacing=0.9, borderaxespad=0.5)
     pita_km(fig, [0.03, 0.05, 0.94, 0.24], g)
     fig.text(0.94, 0.025, f"Hal. {hal}", fontsize=8, color="#666", ha="right"); pdf.savefig(fig); return fig
 
