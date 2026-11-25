@@ -443,43 +443,42 @@ def pita_km(fig, rect, g):
                     x[x.speed > 3].groupby("c").speed.mean().reindex(range(n)))
     maks = max([6] + [int(lajur[k][0][i]) for k in lajur for i in range(n) if not zona[i]])
     kelas = lambda j: "m" if j >= maks * 0.6 else "k" if j >= maks * 0.25 else "h"
-    # tampilan dirapikan (permintaan 25 Nov): latar terang, angka besar hanya kalau ada yg berhenti, tanpa label kecil "jam" & km/jam
     fig.patches.append(FancyBboxPatch((rect[0], rect[1]), rect[2], rect[3], boxstyle="round,pad=0,rounding_size=0.012",
-                                      transform=fig.transFigure, fc="#F8FAFC", ec="#CBD5E1", lw=1.2, zorder=-1))
+                                      transform=fig.transFigure, fc=BG, ec="none", zorder=-1))
     ax = fig.add_axes(rect); ax.set_facecolor("none"); ax.axis("off")
-    ax.set_xlim(-4.6, n + 0.8); ax.set_ylim(-9.2, 3.5)
-    ax.text(-4.3, 2.75, "Berapa jam DT berhenti di tiap KM", fontsize=12, fontweight="bold", color="#0F172A", va="center")
-    ax.text(-4.3, 1.8, "Angka di kotak = jam DT berhenti dengan mesin hidup", fontsize=8.5, color="#475569", va="center")
-    ax.text(n + 0.5, 2.75, "BSR  ➜  107", fontsize=10, color="#B45309", fontweight="bold", ha="right", va="center")
+    ax.set_xlim(-2.2, n + 2.2); ax.set_ylim(-8.6, 2.4)
+    ax.text(-1.9, 1.75, "Jalan per KM (jam DT berhenti)", fontsize=9.5, fontweight="bold", color="white", va="center")
+    ax.text(n + 1.9, 1.75, "BSR  >  107", fontsize=8, color="#F2B705", fontweight="bold", ha="right", va="center")
     for c, km in enumerate(range(n - 1, -1, -1)):
         sta = km + 1
         if sta % 5 == 0 or sta == STA_BSR:
-            ax.text(c, 0.75, f"STA {sta}", fontsize=8, color="#0F172A", ha="center", fontweight="bold")
-            ax.plot([c, c], [-0.05, 0.55], color="#0F172A", lw=1.1)
-    ax.text(n, 0.75, "STA 0", fontsize=8, color="#0F172A", ha="center", fontweight="bold"); ax.plot([n, n], [-0.05, 0.55], color="#0F172A", lw=1.1)
-    for li, (k, nama, arah) in enumerate((("m", "MUATAN", "BSR ➜ 107"), ("k", "KOSONG", "107 ➜ BSR"))):
-        yb = -2.6 - li * 3.9
-        ax.text(-4.3, yb + 1.25, nama, fontsize=10, fontweight="bold", color="#0F172A", va="center")
-        ax.text(-4.3, yb + 0.45, arah, fontsize=7.5, color="#475569", va="center")
+            ax.text(c, 0.55, f"STA {sta}", fontsize=5.5, color=TX, ha="center", fontweight="bold")
+            ax.plot([c, c], [0.0, 0.4], color=TX, lw=0.9)
+        else:
+            ax.plot([c, c], [0.1, 0.3], color="#6B7896", lw=0.5)
+    ax.text(n, 0.55, "STA 0", fontsize=5.5, color=TX, ha="center", fontweight="bold"); ax.plot([n, n], [0.0, 0.4], color=TX, lw=0.9)
+    for li, (k, nama) in enumerate((("m", "MUATAN"), ("k", "KOSONGAN"))):
+        yb = -2.2 - li * 4.3
+        ax.text(-0.35, yb + 1.0, nama, fontsize=5, color=ABU2, ha="right", va="center", rotation=90)
         jm, sp = lajur[k]
         for c, km in enumerate(range(n - 1, -1, -1)):
-            x = c + 0.07; w = 0.86
+            x = c + 0.06; w = 0.88
             if zona[km]:
-                ax.add_patch(FancyBboxPatch((x, yb), w, 2.2, boxstyle="round,pad=0,rounding_size=0.12", fc="#E2E8F0", ec="#94A3B8",
+                ax.add_patch(FancyBboxPatch((x, yb), w, 2.0, boxstyle="round,pad=0,rounding_size=0.12", fc="#454B4D", ec="#7A8183",
                                             lw=0, hatch="////", zorder=2))
                 continue
-            j = int(jm[km])
-            if j == 0:
-                ax.add_patch(FancyBboxPatch((x, yb), w, 2.2, boxstyle="round,pad=0,rounding_size=0.12", fc="#DCFCE7", ec="none", zorder=2))
-                continue
-            kl = kelas(j)
-            ax.add_patch(FancyBboxPatch((x, yb), w, 2.2, boxstyle="round,pad=0,rounding_size=0.12", fc=WK[kl], ec="none", zorder=2))
-            ax.text(x + w / 2, yb + 1.1, str(j), fontsize=12 if j < 10 else 10 if j < 100 else 7.5, fontweight="bold", color=TK[kl], ha="center", va="center", zorder=3)
-    for k, (c, l) in enumerate([("#DCFCE7", "Tidak berhenti"), ("#3FA34D", "Sebentar"), ("#F2B705", "Cukup lama"), ("#E5341F", "Paling lama"), ("#E2E8F0", "Zona antre/parkir")]):
-        x0 = -4.3 + k * 6.9
-        ax.add_patch(plt.Rectangle((x0, -8.75), 0.9, 0.75, fc=c, ec="#94A3B8" if c in ("#DCFCE7", "#E2E8F0") else "none", lw=0.6, clip_on=False))
-        ax.text(x0 + 1.15, -8.37, l, fontsize=8, color="#0F172A", va="center")
-    plt.rcParams["hatch.color"] = "#94A3B8"
+            j = int(jm[km]); kl = kelas(j)
+            ax.add_patch(FancyBboxPatch((x, yb), w, 2.0, boxstyle="round,pad=0,rounding_size=0.12", fc=WK[kl], ec="none", zorder=2))
+            ax.text(x + w / 2, yb + 1.25, str(j), fontsize=8.5 if j < 100 else 6.5, fontweight="bold", color=TK[kl], ha="center", va="center", zorder=3)
+            ax.text(x + w / 2, yb + 0.45, "jam", fontsize=4.5, color=TK[kl], ha="center", va="center", zorder=3)
+            v = sp[km]
+            if v == v: ax.text(x + w / 2, yb - 0.45, f"{v:.0f}", fontsize=5, color=ABU2, ha="center", va="center")
+        if li == 0:
+            ax.plot([0, n], [yb - 1.05, yb - 1.05], color="#F2B705", lw=1.3, ls=(0, (4, 3)))
+    for k, (c, l) in enumerate([("#3FA34D", "Hijau: sedikit berhenti"), ("#F2B705", "Kuning: cukup lama"), ("#E5341F", "Merah: paling lama"), ("#454B4D", "Arsir: zona antre / parkir")]):
+        ax.add_patch(plt.Rectangle((-1.5 + k * 8.2, -8.3), 0.9, 0.55, color=c, clip_on=False))
+        ax.text(-0.4 + k * 8.2, -8.02, l, fontsize=6, color=TX, va="center")
+    plt.rcParams["hatch.color"] = "#7A8183"
 
 
 def halaman_berhenti(pdf, tgl, on, off, hal):
