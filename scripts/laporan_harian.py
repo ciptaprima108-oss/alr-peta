@@ -65,11 +65,11 @@ def baca_rit(path):
 
 
 def ruas_speed(g, lebar=3):
-    jalan = g[(g.speed > 3)]
+    jalan = g[(g.speed > 3) & (g.sta >= 0.5)]  # STA 0-0,5 = area 107 / luar jalur (titik nempel ke STA 0), tidak dihitung
     out = []
     for a in range(0, STA_BSR, lebar):
         b = min(a + lebar, STA_BSR); x = jalan[(jalan.sta >= a) & (jalan.sta < b)]
-        out.append((b, a, float(x.speed.median()) if len(x) >= 2 else None, len(x)))
+        out.append((b, a, float(x.speed.median()) if len(x) >= 4 else None, len(x)))  # min 4 titik GPS supaya tidak asal
     return out
 
 
@@ -81,6 +81,13 @@ def berhenti(g):
     return d, on, off
 
 
+def jam_dari(x):
+    """'jam 08.08-16.08' dari kolom waktu (titik GPS per jam)."""
+    a, b = x.waktu.min(), x.waktu.max()
+    if a == b: return f"jam {a:%H.%M}"
+    return f"jam {a:%H.%M}-{b:%H.%M}" if a.date() == b.date() else f"{a:%d/%m %H.%M} - {b:%d/%m %H.%M}"
+
+
 def temuan(g, d, on, off, ruas, rit, batas_lambat):
     out = []
     # 1. tempat berhenti mesin hidup terbanyak (di luar zona antrean/parkir)
@@ -89,17 +96,19 @@ def temuan(g, d, on, off, ruas, rit, batas_lambat):
         top = jalan.groupby("seg").agg(n=("unit", "size"), u=("unit", lambda x: sorted(set(x)))).sort_values("n", ascending=False).head(3)
         for seg, x in top.iterrows():
             if x.n < 2: continue
-            out.append((MERAH, f"STA {seg}-{seg + 1}: {x.n} jam unit berhenti mesin hidup.",
-                        "Unit: " + ", ".join(u.replace("WHL ", "") for u in x.u) + ". Kemungkinan antre, tertahan, atau jalan jelek."))
+            out.append((MERAH, f"STA {seg}-{seg + 1}: DT diam mesin hidup ±{x.n} jam unit, {jam_dari(jalan[jalan.seg == seg])}.",
+                        "Unit " + ", ".join(u.replace("WHL ", "") for u in x.u) + ". Antre, tertahan, atau jalan jelek."))
     # 2. antrean BSR / Stockpile Utara
     q = d[d.acc & (d.sta >= 26.2)]
     if len(q):
-        out.append((ORANYE, f"STA 26-29 (Stockpile Utara - pintu BSR): {len(q)} jam unit antre mesin hidup.", f"{q.unit.nunique()} unit."))
+        out.append((ORANYE, f"STA {q.sta.min():.1f}".replace(".", ",") + (f"-{q.sta.max():.1f}".replace(".", ",") if q.sta.max() - q.sta.min() >= 0.2 else "")
+                    + f" (Stockpile Utara/BSR): {q.unit.nunique()} unit diam mesin hidup, {jam_dari(q)}.",
+                    "Unit " + ", ".join(sorted({u.replace("WHL ", "") for u in q.unit})) + ". Antre atau muat."))
     # 3. ruas paling pelan & lancar
     ok = [r for r in ruas if r[2] is not None]
     if ok:
         p = min(ok, key=lambda r: r[2]); l = [r for r in ok if r[2] > 17]
-        out.append((wr(p[2]), f"STA {p[0]}-{p[1]}: ruas paling pelan, {p[2]:.0f} km/jam.", "Median kecepatan unit yang sedang jalan."))
+        if p[2] <= 17: out.append((wr(p[2]), f"STA {p[0]}-{p[1]}: ruas paling pelan, {p[2]:.0f} km/jam.", f"Median {p[3]} titik GPS unit yang sedang jalan."))
         if l:
             out.append((HIJAU, "Ruas lancar (> 17 km/jam): " + ", ".join(f"STA {a}-{b}" for a, b, _, _ in l) + ".", ""))
     # 4. rit lambat
@@ -115,7 +124,7 @@ def temuan(g, d, on, off, ruas, rit, batas_lambat):
         for seg, u in top:
             n = len(pk[pk.seg == seg])
             if n >= 3:
-                out.append((ABU, f"STA {seg}-{seg + 1}: unit parkir mesin mati di badan jalan ({n} jam unit).", "Unit: " + ", ".join(x.replace("WHL ", "") for x in u) + "."))
+                out.append((ABU, f"STA {seg}-{seg + 1}: parkir mesin mati di badan jalan, {jam_dari(pk[pk.seg == seg])}.", "Unit: " + ", ".join(x.replace("WHL ", "") for x in u) + "."))
     return out
 
 
@@ -136,8 +145,8 @@ def plan_kartu(g, rit, tem, trigger, batas_lambat, hj=None):
         top = jalan.groupby("seg").size().sort_values(ascending=False).head(3)
         top = top[top >= 2]
         if len(top):
-            out.append(("RM", "Perbaiki " + ", ".join(f"STA {k}-{k + 1}" for k in top.index),
-                        "Unit tertahan " + ", ".join(f"{n} jam di STA {k}-{k + 1}" for k, n in top.items()) + ". Logistik siapkan material sesuai hasil cek RM."))
+            out.append(("RM", "Cek & perbaiki " + ", ".join(f"STA {k}-{k + 1}" for k in top.index),
+                        "DT diam mesin hidup " + ", ".join(f"±{n} jam unit di STA {k}-{k + 1} ({jam_dari(jalan[jalan.seg == k])})" for k, n in top.items()) + "."))
     ok = [r for r in ruas_speed(g) if r[2] is not None and r[2] <= 13]
     if ok:
         out.append(("RM", "Cek ruas pelan " + ", ".join(f"STA {min(a, b)}-{max(a, b)}" for a, b, _, _ in ok[:3]),
@@ -146,10 +155,10 @@ def plan_kartu(g, rit, tem, trigger, batas_lambat, hj=None):
     if len(pk):
         u = sorted(set(pk.unit))
         out.append(("DISPATCH", "Pindahkan unit parkir di badan jalan",
-                    "Unit " + ", ".join(x.replace("WHL ", "") for x in u[:8]) + ". Pindah ke area parkir sebelum operasi mulai."))
+                    "Unit " + ", ".join(x.replace("WHL ", "") for x in u[:8]) + f" ({jam_dari(pk)}). Pindah ke area parkir sebelum operasi."))
     q = d[d.acc & (d.sta >= 26.2)] if len(d) else d
     if len(q) >= 3:
-        out.append(("DISPATCH", "Atur antrean pintu BSR", f"Antre {len(q)} jam unit di STA 26-29. Koordinasi jadwal muat dengan BSR."))
+        out.append(("DISPATCH", "Atur antrean Stockpile Utara/BSR", f"{q.unit.nunique()} unit diam mesin hidup di STA {q.sta.min():.1f}".replace(".", ",") + f", {jam_dari(q)}. Koordinasi jadwal muat."))
     lam = rit[rit.durasi > batas_lambat]
     if len(lam):
         out.append(("PENGAWAS", f"Cek {len(lam)} rit lambat", "Tanya driver/unit " + ", ".join(sorted({x.replace('WHL ', '') for x in lam.unit})[:6]) + ": kenapa lama?"))
@@ -255,7 +264,8 @@ def analisa_hujan(h, g):
         x["mm"] = [float(h.at[j, s]) if j in h.index else 0.0 for j, s in zip(x.jam, x.sek)]
         x["hujan"] = x.mm >= 0.5
         jl = x[x.speed > 3]
-        out["v_hujan"] = float(jl[jl.hujan].speed.mean()) if jl.hujan.sum() >= 3 else None
+        out["n_hujan"] = int(jl.hujan.sum())
+        out["v_hujan"] = float(jl[jl.hujan].speed.mean()) if jl.hujan.sum() >= 10 else None  # GPS per jam: < 10 titik belum layak dibandingkan
         out["v_kering"] = float(jl[~jl.hujan].speed.mean()) if (~jl.hujan).sum() >= 3 else None
         st = x[(x.speed <= 3) & x.acc & ~x.sta.apply(lambda q: bool(ht.zona_bukan_jalan(q)))]
         out["henti_hujan"] = int(st.hujan.sum())
@@ -298,7 +308,7 @@ def halaman_ringkasan(pdf, tgl, g, rit, tem, laporan, trigger, batas_lambat, mul
     fig.text(0.06, 0.965, JUDUL + " - KETERANGAN", fontsize=13, color="#facc15", fontweight="bold", va="top")
     fig.text(0.06, 0.94, tgl_id(tgl), fontsize=24, color="white", fontweight="bold", va="top")
     fig.text(0.06, 0.895, "Kecepatan, titik berhenti & ritase unit WHL  (BSR STA 29  >  107 STA 0)", fontsize=11, color="#e5e7eb", va="top")
-    fig.text(0.06, 0.855, f"Periode {mulai:%d/%m %H:%M} - {akhir:%d/%m %H:%M} WIB. Sumber: GPS TrackSolid (per jam), Ritase GPS, laporan lapangan aplikasi ALR. "
+    fig.text(0.06, 0.855, f"Periode {mulai:%d/%m %H:%M} - {akhir:%d/%m %H:%M} WIB" + (f" (GPS terakhir {g.waktu.max():%H.%M})" if len(g) else "") + ". Sumber: GPS TrackSolid (1 titik/jam), Ritase GPS, aplikasi ALR. "
              f"Dibuat otomatis {pd.Timestamp.now(tz='Asia/Jakarta'):%d/%m %H:%M}.", fontsize=7.5, color="#555", va="top", wrap=True)
     normal = rit[rit.durasi <= batas_lambat]
     kotak = [(str(g.unit.nunique()), "unit lewat ALR"), (str(len(rit)), "rit muatan"),
@@ -558,7 +568,8 @@ def main():
     tem = temuan(g, d, on, off, ruas, rit, batas)
     hujan = baca_hujan(a.hujan, mulai, akhir); hj = analisa_hujan(hujan, g)
     if hj and hj["total"].max() >= 0.5:
-        sl = f"Saat hujan {hj['v_hujan']:.0f} km/jam vs kering {hj['v_kering']:.0f} km/jam." if hj.get("v_hujan") and hj.get("v_kering") else ""
+        sl = (f"Saat hujan {hj['v_hujan']:.0f} km/jam vs kering {hj['v_kering']:.0f} km/jam." if hj.get("v_hujan") and hj.get("v_kering")
+              else "Perkiraan model cuaca. Titik GPS saat hujan terlalu sedikit untuk banding kecepatan.")
         tem.insert(0, ("#2563eb", f"Hujan {hj['total'].max():.0f} mm, jam {rentang_jam(hj['jam'])}.", sl))
     os.makedirs(a.out, exist_ok=True)
     nama = f"Laporan_{'Sore' if SORE else 'Harian'}_ALR_{tgl.day:02d}{BULAN[tgl.month - 1]}{tgl.year}"
