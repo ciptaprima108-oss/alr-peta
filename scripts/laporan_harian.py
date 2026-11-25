@@ -20,6 +20,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import hitung_trigger as ht  # baca_jalur, proyeksi, rapikan_kolom, CFG
 
 STA_BSR = 29
+JUDUL = "LAPORAN HARIAN JALAN ALR"  # mode --sore: "LAPORAN SORE JALAN ALR"
+SORE = False
 BULAN = "Jan Feb Mar Apr Mei Jun Jul Agu Sep Okt Nov Des".split()
 HARI = "Senin Selasa Rabu Kamis Jumat Sabtu Minggu".split()
 MERAH, ORANYE, HIJAU, ABU, GELAP = "#dc2828", "#f59e0b", "#16a046", "#9ca3af", "#1e293b"
@@ -116,10 +118,41 @@ def temuan(g, d, on, off, ruas, rit, batas_lambat):
     return out
 
 
+def plan_besok(g, rit, tem, trigger, batas_lambat):
+    """Plan briefing besok pagi dari data hari ini: prioritas STA buat RM, unit yg perlu dicek, antrean. Tanpa angka material karangan."""
+    out = []
+    d, on, off = berhenti(g)
+    jalan = d[d.acc & ~d.sta.apply(lambda s: bool(ht.zona_bukan_jalan(s)))] if len(d) else d
+    if len(jalan):
+        top = jalan.groupby("seg").size().sort_values(ascending=False).head(3)
+        top = top[top >= 2]
+        if len(top):
+            out.append("RM: prioritas cek & perbaiki jalan di " + ", ".join(f"STA {k}-{k + 1} ({n} jam unit tertahan)" for k, n in top.items())
+                       + ". Logistik siapkan material (batu krokos/solar alat) sesuai hasil cek RM.")
+    ok = [r for r in ruas_speed(g) if r[2] is not None and r[2] <= 13]
+    if ok:
+        out.append("Ruas pelan (<= 13 km/jam): " + ", ".join(f"STA {b}-{a} ({v:.0f} km/jam)" for a, b, v, _ in ok[:4]) + ". Cek permukaan, genangan, tanjakan.")
+    pk = d[~d.acc & ~d.sta.apply(lambda s: bool(ht.zona_bukan_jalan(s)))] if len(d) else d
+    if len(pk):
+        u = sorted(set(pk.unit))
+        out.append("Unit parkir mesin mati di badan jalan: " + ", ".join(x.replace("WHL ", "") for x in u[:8]) + ". Pastikan pindah ke area parkir sebelum operasi pagi.")
+    q = d[d.acc & (d.sta >= 26.2)] if len(d) else d
+    if len(q) >= 3:
+        out.append(f"Antrean STA 26-29 / pintu BSR {len(q)} jam unit: koordinasi jadwal muat dengan BSR.")
+    lam = rit[rit.durasi > batas_lambat]
+    if len(lam):
+        out.append(f"{len(lam)} rit lambat hari ini: cek driver/unit " + ", ".join(sorted({x.replace('WHL ', '') for x in lam.unit})[:6]) + ".")
+    if trigger:
+        out.append(f"{len(trigger)} trigger jalan masih terbuka: tindak lanjut di aplikasi ALR.")
+    if not out:
+        out.append("Tidak ada titik masalah menonjol hari ini. Jalan normal, lanjut perawatan rutin.")
+    return out
+
+
 def halaman_ringkasan(pdf, tgl, g, rit, tem, laporan, trigger, batas_lambat, mulai, akhir):
     fig = plt.figure(figsize=(8.27, 11.69), dpi=150)
     fig.patches.append(plt.Rectangle((0, 0.87), 1, 0.13, transform=fig.transFigure, color=GELAP, zorder=0))
-    fig.text(0.06, 0.965, "LAPORAN HARIAN JALAN ALR - KETERANGAN", fontsize=13, color="#facc15", fontweight="bold", va="top")
+    fig.text(0.06, 0.965, JUDUL + (" - KETERANGAN & PLAN BESOK" if SORE else " - KETERANGAN"), fontsize=13, color="#facc15", fontweight="bold", va="top")
     fig.text(0.06, 0.94, tgl_id(tgl), fontsize=24, color="white", fontweight="bold", va="top")
     fig.text(0.06, 0.895, "Kecepatan, titik berhenti & ritase unit WHL  (BSR STA 29  >  107 STA 0)", fontsize=11, color="#e5e7eb", va="top")
     fig.text(0.06, 0.855, f"Periode {mulai:%d/%m %H:%M} - {akhir:%d/%m %H:%M} WIB. Sumber: GPS TrackSolid (per jam), Ritase GPS, laporan lapangan aplikasi ALR. "
@@ -152,6 +185,13 @@ def halaman_ringkasan(pdf, tgl, g, rit, tem, laporan, trigger, batas_lambat, mul
     if not trigger:
         fig.text(0.07, y, "• Tidak ada trigger merah.", fontsize=9, va="top"); y -= 0.019
     y -= 0.01
+    if SORE:
+        fig.text(0.06, y, "Plan besok pagi (briefing)", fontsize=13, fontweight="bold", va="top", color="#1d4ed8"); y -= 0.03
+        for ln in plan_besok(g, rit, tem, trigger, batas_lambat):
+            for k, w in enumerate(textwrap.wrap(ln, 95)):
+                fig.text(0.07 if k == 0 else 0.085, y, ("• " if k == 0 else "") + w, fontsize=9.5, va="top"); y -= 0.019
+        y -= 0.01
+    if y < 0.1: laporan = laporan[:0]
     fig.text(0.06, y, f"Laporan lapangan masuk dari aplikasi ({len(laporan)})", fontsize=13, fontweight="bold", va="top"); y -= 0.03
     for l in laporan[:6]:
         fig.text(0.07, y, f"• {l.get('waktu', '')}  {l.get('judul', '')}  {l.get('tim', '')}", fontsize=9, va="top"); y -= 0.019
@@ -169,7 +209,7 @@ def halaman_peta(pdf, tgl, g, hal):
     j = ht.baca_jalur()
     at = lambda s: (float(np.interp(s, j.sta, j.lat)), float(np.interp(s, j.sta, j.lon)))
     fig = plt.figure(figsize=(8.27, 11.69), dpi=150)
-    fig.text(0.06, 0.975, "LAPORAN HARIAN JALAN ALR", fontsize=10, fontweight="bold", color="#b45309")
+    fig.text(0.06, 0.975, JUDUL + (" (06.00 - sore)" if SORE else ""), fontsize=10, fontweight="bold", color="#b45309")
     fig.text(0.06, 0.955, f"Skema STA Jalan ALR - {tgl_id(tgl)}", fontsize=16, fontweight="bold")
     fig.text(0.06, 0.937, "Warna = kecepatan rata-rata unit WHL yang jalan per 1 KM. Bintang = titik paling lama unit berhenti. STA 0 = 107, STA 29 = BSR.", fontsize=7.5, color="#555")
     ax = fig.add_axes([0.02, 0.3, 0.96, 0.635]); ax.set_aspect("equal", adjustable="datalim"); ax.axis("off")
@@ -349,8 +389,12 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--tgl", required=True); ap.add_argument("--gps", nargs="*"); ap.add_argument("--rit", default=ht.P("data", "rit", "ritase_gps.csv"))
     ap.add_argument("--laporan"); ap.add_argument("--trigger", default=ht.P("docs", "data", "ringkasan.json")); ap.add_argument("--out", default=ht.P("laporan"))
+    ap.add_argument("--sore", action="store_true"); ap.add_argument("--sampai", default="17")
     a = ap.parse_args()
     tgl = pd.Timestamp(a.tgl); mulai = tgl + pd.Timedelta(hours=6); akhir = mulai + pd.Timedelta(days=1)
+    global JUDUL, SORE
+    if a.sore:  # laporan sore: hari ini 06.00 s/d jam --sampai (bawaan 17.00) + plan besok pagi
+        SORE = True; JUDUL = "LAPORAN SORE JALAN ALR"; akhir = tgl + pd.Timedelta(hours=float(a.sampai))
     batas = ht.CFG.get("kelayakan", {}).get("rit_lambat_menit", 195)
     jalur = ht.baca_jalur()
     g = baca_gps(a.gps); g = g[(g.waktu >= mulai) & (g.waktu < akhir)]
@@ -364,7 +408,7 @@ def main():
         if str(rk.get("data_dari", ""))[:10] == a.tgl: trigger = rk.get("trigger", [])
     tem = temuan(g, d, on, off, ruas, rit, batas)
     os.makedirs(a.out, exist_ok=True)
-    nama = f"Laporan_Harian_ALR_{tgl.day:02d}{BULAN[tgl.month - 1]}{tgl.year}"
+    nama = f"Laporan_{'Sore' if SORE else 'Harian'}_ALR_{tgl.day:02d}{BULAN[tgl.month - 1]}{tgl.year}"
     pdfp = os.path.join(a.out, nama + ".pdf")
     with PdfPages(pdfp) as pdf:
         f_peta = halaman_peta(pdf, tgl, g, 1)
