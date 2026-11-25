@@ -143,7 +143,7 @@ def temuan(g, d, on, off, ruas, rit, batas_lambat):
     q = d[d.acc & (d.sta >= 26.2)]
     if BSR:
         b = BSR
-        out.append((ORANYE, f"Pintu BSR: {b['n']}x DT masuk, jam {b['a']:%H.%M}-{b['b']:%H.%M}"
+        out.append((ORANYE, f"Pintu BSR: {b['n']}x DT masuk, " + (f"jam {b['a']:%H.%M}-{b['b']:%H.%M}" if b['a'].date() == b['b'].date() else f"{b['a']:%d/%m %H.%M} - {b['b']:%d/%m %H.%M}")
                     + (f" (GPS per menit baru ada mulai {b['mulai_data']:%H.%M})." if b["mulai_data"] > MULAI + pd.Timedelta(minutes=30) else "."),
                     (f"Biasanya {b['med']} mnt di dalam (antre + muat), paling lama {b['lama']} mnt. " if b["med"] else "")
                     + f"Paling ramai {b['puncak']} DT, jam {', '.join(b['jam_puncak'][:3])}. GPS per menit."))
