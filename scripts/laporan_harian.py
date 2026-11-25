@@ -64,7 +64,11 @@ def baca_rit(path):
     return r.dropna(subset=["b", "t"])
 
 
+RAPAT_G = None  # GPS per menit (sudah ada kolom sta), dipakai untuk kecepatan ruas bila tersedia
+
+
 def ruas_speed(g, lebar=3):
+    if RAPAT_G is not None and len(RAPAT_G): g = RAPAT_G[RAPAT_G.area == ""]  # per menit, di luar geofence BSR/107/POOL
     jalan = g[(g.speed > 3) & (g.sta >= 0.5)]  # STA 0-0,5 = area 107 / luar jalur (titik nempel ke STA 0), tidak dihitung
     out = []
     for a in range(0, STA_BSR, lebar):
@@ -155,7 +159,7 @@ def temuan(g, d, on, off, ruas, rit, batas_lambat):
     ok = [r for r in ruas if r[2] is not None]
     if ok:
         p = min(ok, key=lambda r: r[2]); l = [r for r in ok if r[2] > 17]
-        if p[2] <= 17: out.append((wr(p[2]), f"STA {p[0]}-{p[1]}: ruas paling pelan, {p[2]:.0f} km/jam.", f"Median {p[3]} titik GPS unit yang sedang jalan."))
+        if p[2] <= 17: out.append((wr(p[2]), f"STA {p[0]}-{p[1]}: ruas paling pelan, {p[2]:.0f} km/jam.", f"Median {p[3]} titik GPS" + (" per menit" if RAPAT_G is not None else "") + " unit yang sedang jalan."))
         if l:
             out.append((HIJAU, "Ruas lancar (> 17 km/jam): " + ", ".join(f"STA {a}-{b}" for a, b, _, _ in l) + ".", ""))
     # 4. rit lambat
@@ -642,6 +646,9 @@ def main():
     WA = baca_wa(a.wa, mulai, akhir)
     rp = baca_rapat(a.rapat, mulai, akhir)
     BSR = ringkas_bsr(rp) if rp is not None else None
+    global RAPAT_G
+    RAPAT_G = ht.proyeksi(rp, jalur) if rp is not None else None
+    ruas = ruas_speed(g)
     tem = temuan(g, d, on, off, ruas, rit, batas)
     hujan = baca_hujan(a.hujan, mulai, akhir); hj = analisa_hujan(hujan, g)
     if hj and hj["total"].max() >= 0.5:
