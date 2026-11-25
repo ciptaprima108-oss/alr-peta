@@ -618,32 +618,52 @@ def halaman_rit(pdf, tgl, rit, batas_lambat, mulai, akhir):
     fig.text(0.94, 0.035, "Hal. 4", fontsize=8, color="#666", ha="right"); pdf.savefig(fig); return fig
 
 
-def teks_wa(tgl, g, rit, tem, kartu, batas_lambat):
-    """Ringkasan WA (emoji + format WA, lega) yang ikut terkirim bersama PDF ke Fanza."""
+def teks_wa(tgl, g, rit, tem, kartu, batas_lambat, mulai, akhir):
+    """Ringkasan WA yang ikut terkirim bersama PDF ke Fanza. Gaya sesuai contoh user 26 Nov (lega, emoji, pemisah)."""
     import re
-    ikon = {"#2563eb": "🌧️", MERAH: "🔴", ORANYE: "🟠", HIJAU: "🟢", ABU: "🅿️"}
-    L = [f"📄 *{'LAPORAN SORE' if SORE else 'LAPORAN HARIAN'} JALAN ALR*", f"📅 {tgl_id(tgl)}",
-         "_06.00 – 17.00_" if SORE else "_Hari tambang 06.00 – 06.00_", "━━━━━━━━━━━━", ""]
-    lam = rit[rit.durasi > batas_lambat]
-    L += [f"🚛 *{g.unit.nunique()} unit* lewat ALR  ·  *{len(rit)} rit* muatan" + (f"  ·  ⚠️ *{len(lam)} rit lambat*" if len(lam) else ""), ""]
-    for c, t, d in tem:
-        if c == HIJAU: continue
-        m = re.match(r"(.*?),\s*((?:jam |\d\d/\d\d ).*?)\.?$", t)
-        judul, jam = (m.group(1), m.group(2)) if m else (t.rstrip("."), "")
-        L.append(f"{ikon.get(c, '•')} *{judul}*")
-        if jam: L.append(f"🕒 {jam}")
-        d = d.replace(" Antre, tertahan, atau jalan jelek.", "").replace(" GPS per menit.", "")
-        d = d.replace("Perkiraan model cuaca. Titik GPS saat hujan terlalu sedikit untuk banding kecepatan.", "_perkiraan model cuaca_")
-        d = d.replace("Titik langganan WA Okt:", "📍 Titik langganan:")
-        if d.strip() and not d.startswith("Median "): L.append(d.strip())
-        L.append("")
-    L += ["━━━━━━━━━━━━", f"📋 *{'PLAN BESOK PAGI' if SORE else 'PLAN HARI INI'}*", ""]
-    angka = "1️⃣ 2️⃣ 3️⃣ 4️⃣ 5️⃣ 6️⃣".split()
+    garis = "━━━━━━━━━━━━━━━"
+    ujung = g.waktu.max() if len(g) else akhir
+    sampai = min(ujung, akhir)
+    L = [f"🛣 *{'LAPORAN SORE' if SORE else 'LAPORAN HARIAN'} JALAN ALR*", f"📅 _{tgl_id(tgl)}_",
+         f"🕕 _{mulai:%H.%M} - {sampai:%H.%M} WIB_" + ("" if SORE or sampai.date() == mulai.date() else f" _({sampai:%d/%m})_"), "", garis, ""]
+    lam = rit[rit.durasi > batas_lambat]; nor = rit[rit.durasi <= batas_lambat]
+    L += [f"🚛 *{g.unit.nunique()} unit* lewat ALR", "", f"📦 *{len(rit)} rit* muatan BSR ➡ 107", ""]
+    if len(nor): L += [f"⏱ Median rit *{nor.durasi.median():.0f} menit*", ""]
+    L += [(f"⚠️ *{len(lam)}* rit lambat (" + ", ".join(sorted({u.replace('WHL ', '') for u in lam.unit})) + ")") if len(lam) else "✅ *0* rit lambat", "", garis, ""]
+    hujan = [x for x in tem if x[0] == "#2563eb"]
+    if hujan:
+        m = re.match(r"Hujan (\S+) mm, jam (.*?)\.?$", hujan[0][1])
+        L += ["🌧 *HUJAN*", ""] + ([f"±{m.group(1)} mm, jam *{m.group(2).replace('-', ' - ')}*"] if m else [hujan[0][1]]) + ["_(perkiraan)_", "", garis, ""]
+    jam_ikon = "🕛 🕐 🕑 🕒 🕓 🕔 🕕 🕖 🕗 🕘 🕙 🕚".split()
+    tm = [x for x in tem if x[0] in (MERAH, ORANYE, ABU) and "rit muatan lambat" not in x[1]]
+    if tm:
+        L += ["📍 *TEMUAN*", ""]
+        for c, t, d in tm:
+            ik = {MERAH: "🔴", ORANYE: "🟠", ABU: "⚪"}[c]
+            m = re.match(r"(.*?):\s*(.*?)(?:,\s*((?:jam |\d\d/\d\d ).*?))?\.?$", t)
+            lok, isi, jam = (m.group(1), m.group(2), m.group(3)) if m else (t.rstrip("."), "", None)
+            L.append(f"{ik} *{lok}*")
+            if isi: L.append(isi[0].upper() + isi[1:])
+            if jam:
+                j = jam.replace("jam ", "")
+                try: ji = jam_ikon[int(re.search(r"(\d\d)\.\d\d", j).group(1)) % 12]
+                except Exception: ji = "🕒"
+                L.append(f"{ji} {j.replace('-', ' - ') if ' - ' not in j else j}")
+            un = re.search(r"Unit:? ([0-9, ]+)\.", d)
+            if un: L.append(f"🚚 {un.group(1).strip()}")
+            lg = re.search(r"Titik langganan WA Okt: ([^.]+)", d)
+            if lg: L.append(f"📌 Titik langganan: {lg.group(1)}")
+            if lok.startswith("Pintu BSR") and BSR:
+                if BSR["med"]: L.append(f"⏳ Biasanya *{BSR['med']} mnt* di dalam (antre + muat)")
+                L.append(f"🚦 Paling ramai *{BSR['puncak']} DT*, jam {', '.join(BSR['jam_puncak'][:2])}")
+            L.append("")
+        L += [garis, ""]
+    L += [f"📋 *{'PLAN BESOK PAGI' if SORE else 'PLAN HARI INI'}*", ""]
+    angka = "1⃣ 2⃣ 3⃣ 4⃣ 5⃣ 6⃣".split()
     for i, (tim, judul, isi) in enumerate(kartu[:6]):
-        L += [f"{angka[i]} *{judul}*", f"👷 {tim}", ""]
-    L += ["━━━━━━━━━━━━", "📎 Detail lengkap di PDF di bawah 👇"]
+        L += [f"{angka[i]} {judul} _({tim})_", ""]
+    L += [garis, "", "📄 _Detail di PDF_"]
     return "\n".join(L)
-
 
 def main():
     ap = argparse.ArgumentParser()
@@ -694,7 +714,7 @@ def main():
     for i, f in enumerate(figs, 1):
         f.savefig(os.path.join(a.out, f"{nama}_hal{i}.jpg"), dpi=130, pil_kwargs={"quality": 90})
     with open(os.path.join(a.out, nama + "_wa.txt"), "w", encoding="utf-8") as fw:
-        fw.write(teks_wa(tgl, g, rit, tem, plan_kartu(g, rit, tem, trigger, batas, hj), batas))
+        fw.write(teks_wa(tgl, g, rit, tem, plan_kartu(g, rit, tem, trigger, batas, hj), batas, mulai, akhir))
     print(pdfp, f"{g.unit.nunique()} unit, {len(g)} titik, {len(rit)} rit, {len(tem)} temuan")
     for c, t, s in tem: print(" -", t, "|", s)
 
