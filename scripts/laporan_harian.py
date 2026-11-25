@@ -429,7 +429,7 @@ def pita_km(fig, rect, g):
     garis kuning putus-putus di tengah, angka = jam DT berhenti, bawah = km/jam, arsir = zona antre/parkir.
     Warna: hijau < 25% maks, kuning >= 25%, merah >= 60% (maks = jam terbanyak, minimal 6)."""
     from matplotlib.patches import FancyBboxPatch
-    BG, TX, ABU2 = "#0E1C3A", "#E8ECF4", "#AEB6C8"
+    BG, TX, ABU2 = "none", "#0F172A", "#475569"  # latar hitam dihapus (permintaan 25 Nov), teks jadi gelap
     WK = {"h": "#3FA34D", "k": "#F2B705", "m": "#E5341F"}; TK = {"h": "white", "k": "#23282A", "m": "white"}
     n = STA_BSR
     g = arah_gps(g) if len(g) else g.assign(arah=[])
@@ -444,18 +444,18 @@ def pita_km(fig, rect, g):
     maks = max([6] + [int(lajur[k][0][i]) for k in lajur for i in range(n) if not zona[i]])
     kelas = lambda j: "m" if j >= maks * 0.6 else "k" if j >= maks * 0.25 else "h"
     fig.patches.append(FancyBboxPatch((rect[0], rect[1]), rect[2], rect[3], boxstyle="round,pad=0,rounding_size=0.012",
-                                      transform=fig.transFigure, fc=BG, ec="none", zorder=-1))
+                                      transform=fig.transFigure, fc="none", ec="none", zorder=-1))
     ax = fig.add_axes(rect); ax.set_facecolor("none"); ax.axis("off")
     ax.set_xlim(-2.2, n + 2.2); ax.set_ylim(-8.6, 2.4)
-    ax.text(-1.9, 1.75, "Jalan per KM (jam DT berhenti)", fontsize=9.5, fontweight="bold", color="white", va="center")
-    ax.text(n + 1.9, 1.75, "BSR  >  107", fontsize=8, color="#F2B705", fontweight="bold", ha="right", va="center")
+    ax.text(-1.9, 1.75, "Jalan per KM (jam DT berhenti)", fontsize=9.5, fontweight="bold", color=TX, va="center")
+    ax.text(n + 1.9, 1.75, "BSR  >  107", fontsize=8, color="#B45309", fontweight="bold", ha="right", va="center")
     for c, km in enumerate(range(n - 1, -1, -1)):
         sta = km + 1
         if sta % 5 == 0 or sta == STA_BSR:
             ax.text(c, 0.55, f"STA {sta}", fontsize=5.5, color=TX, ha="center", fontweight="bold")
             ax.plot([c, c], [0.0, 0.4], color=TX, lw=0.9)
         else:
-            ax.plot([c, c], [0.1, 0.3], color="#6B7896", lw=0.5)
+            ax.plot([c, c], [0.1, 0.3], color="#94A3B8", lw=0.5)
     ax.text(n, 0.55, "STA 0", fontsize=5.5, color=TX, ha="center", fontweight="bold"); ax.plot([n, n], [0.0, 0.4], color=TX, lw=0.9)
     for li, (k, nama) in enumerate((("m", "MUATAN"), ("k", "KOSONGAN"))):
         yb = -2.2 - li * 4.3
