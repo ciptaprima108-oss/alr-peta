@@ -14,6 +14,7 @@ import argparse, glob, json, os, sys
 import numpy as np, pandas as pd
 import matplotlib; matplotlib.use("Agg")
 import matplotlib.pyplot as plt, matplotlib.dates as md
+import matplotlib.patches
 from matplotlib.backends.backend_pdf import PdfPages
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -116,6 +117,79 @@ def temuan(g, d, on, off, ruas, rit, batas_lambat):
             if n >= 3:
                 out.append((ABU, f"STA {seg}-{seg + 1}: unit parkir mesin mati di badan jalan ({n} jam unit).", "Unit: " + ", ".join(x.replace("WHL ", "") for x in u) + "."))
     return out
+
+
+TIM_WARNA = {"RM": "#dc2626", "LOGISTIK": "#ea580c", "RM + LOGISTIK": "#dc2626", "DISPATCH": "#2563eb", "PENGAWAS": "#7c3aed", "SEMUA": "#16a34a"}
+
+
+def plan_kartu(g, rit, tem, trigger, batas_lambat, hj=None):
+    """Plan briefing dalam bentuk kartu: (tim, judul pendek, isi). Dari data GPS, rit, hujan & trigger; tanpa angka material karangan."""
+    out = []
+    d, on, off = berhenti(g)
+    if hj and hj["total"].max() >= 2:
+        nm = {"107": "107 (STA 0-9)", "tengah": "Tengah (10-19)", "bsr": "BSR (20-29)"}
+        sek = [nm.get(a, b) for a, b, _, _ in SEKSI if hj["total"][a] >= 2]
+        out.append(("RM + LOGISTIK", "Cek jalan habis hujan",
+                    f"Hujan {hj['total'].max():.0f} mm di {', '.join(sek)}. Cek genangan, drainase & jalan licin. Siapkan batu krokos."))
+    jalan = d[d.acc & ~d.sta.apply(lambda s: bool(ht.zona_bukan_jalan(s)))] if len(d) else d
+    if len(jalan):
+        top = jalan.groupby("seg").size().sort_values(ascending=False).head(3)
+        top = top[top >= 2]
+        if len(top):
+            out.append(("RM", "Perbaiki " + ", ".join(f"STA {k}-{k + 1}" for k in top.index),
+                        "Unit tertahan " + ", ".join(f"{n} jam di STA {k}-{k + 1}" for k, n in top.items()) + ". Logistik siapkan material sesuai hasil cek RM."))
+    ok = [r for r in ruas_speed(g) if r[2] is not None and r[2] <= 13]
+    if ok:
+        out.append(("RM", "Cek ruas pelan " + ", ".join(f"STA {min(a, b)}-{max(a, b)}" for a, b, _, _ in ok[:3]),
+                    "Kecepatan cuma " + ", ".join(f"{v:.0f} km/jam" for _, _, v, _ in ok[:3]) + ". Cek permukaan, genangan & tanjakan."))
+    pk = d[~d.acc & ~d.sta.apply(lambda s: bool(ht.zona_bukan_jalan(s)))] if len(d) else d
+    if len(pk):
+        u = sorted(set(pk.unit))
+        out.append(("DISPATCH", "Pindahkan unit parkir di badan jalan",
+                    "Unit " + ", ".join(x.replace("WHL ", "") for x in u[:8]) + ". Pindah ke area parkir sebelum operasi mulai."))
+    q = d[d.acc & (d.sta >= 26.2)] if len(d) else d
+    if len(q) >= 3:
+        out.append(("DISPATCH", "Atur antrean pintu BSR", f"Antre {len(q)} jam unit di STA 26-29. Koordinasi jadwal muat dengan BSR."))
+    lam = rit[rit.durasi > batas_lambat]
+    if len(lam):
+        out.append(("PENGAWAS", f"Cek {len(lam)} rit lambat", "Tanya driver/unit " + ", ".join(sorted({x.replace('WHL ', '') for x in lam.unit})[:6]) + ": kenapa lama?"))
+    if trigger:
+        out.append(("RM", f"Tutup {len(trigger)} trigger jalan", "Masih terbuka di aplikasi ALR. Tindak lanjut lalu tutup di aplikasi."))
+    if not out:
+        out.append(("SEMUA", "Jalan normal", "Tidak ada titik masalah menonjol. Lanjut perawatan rutin."))
+    return out
+
+
+def halaman_plan(pdf, tgl, g, rit, tem, trigger, batas_lambat, hj, hal):
+    """1 halaman khusus plan briefing: teks besar, per tim, kotak centang. Sore = plan besok pagi, pagi = plan hari ini."""
+    import textwrap
+    kartu = plan_kartu(g, rit, tem, trigger, batas_lambat, hj)[:6]
+    fig = plt.figure(figsize=(8.27, 11.69), dpi=150)
+    fig.patches.append(plt.Rectangle((0, 0.885), 1, 0.115, transform=fig.transFigure, color="#1d4ed8"))
+    besok = tgl + pd.Timedelta(days=1)
+    fig.text(0.06, 0.968, JUDUL, fontsize=12, color="#facc15", fontweight="bold", va="top")
+    fig.text(0.06, 0.945, "PLAN BESOK PAGI" if SORE else "PLAN HARI INI", fontsize=30, color="white", fontweight="bold", va="top")
+    fig.text(0.06, 0.9, f"Untuk briefing {tgl_id(besok)}  ·  dari data {'hari ini' if SORE else 'kemarin'} ({tgl_id(tgl, False)})", fontsize=11, color="#dbeafe", va="top")
+    n = len(kartu); top = 0.86; tinggi = min(0.14, (top - 0.1) / max(n, 1)) ; gap = 0.012
+    for i, (tim, judul, isi) in enumerate(kartu):
+        y1 = top - i * tinggi; y0 = y1 - tinggi + gap; c = TIM_WARNA.get(tim, "#334155")
+        fig.patches.append(matplotlib.patches.FancyBboxPatch((0.05, y0), 0.9, tinggi - gap, boxstyle="round,pad=0,rounding_size=0.012",
+                           transform=fig.transFigure, fc="white", ec="#cbd5e1", lw=1.2))
+        fig.patches.append(plt.Rectangle((0.05, y0), 0.012, tinggi - gap, transform=fig.transFigure, color=c))
+        cy = y1 - 0.035
+        fig.patches.append(plt.Circle((0.1, cy), 0.022, transform=fig.transFigure, color=c))
+        fig.text(0.1, cy, str(i + 1), fontsize=20, color="white", fontweight="bold", ha="center", va="center")
+        fig.text(0.145, y1 - 0.014, f" {tim} ", fontsize=9.5, color="white", fontweight="bold", va="top",
+                 bbox=dict(boxstyle="round,pad=0.3", fc=c, ec="none"))
+        fig.text(0.145, y1 - 0.04, judul, fontsize=17, fontweight="bold", color="#0f172a", va="top")
+        for k, w in enumerate(textwrap.wrap(isi, 66)[:2]):
+            fig.text(0.145, y1 - 0.07 - k * 0.018, w, fontsize=11.5, color="#334155", va="top")
+        fig.patches.append(plt.Rectangle((0.855, cy - 0.012), 0.024, 0.017, transform=fig.transFigure, fc="white", ec="#64748b", lw=1.5))
+        fig.text(0.867, cy - 0.022, "Selesai", fontsize=8, color="#64748b", ha="center", va="top")
+    fig.text(0.06, 0.06, "PIC & jam selesai ditulis saat briefing.  RM = Road Maintenance · DISPATCH = pengatur unit · PENGAWAS = pengawas lapangan.",
+             fontsize=8.5, color="#475569")
+    fig.text(0.06, 0.04, "Dibuat otomatis dari GPS TrackSolid, ritase, data hujan & trigger aplikasi ALR. Detail tiap temuan di halaman Keterangan.", fontsize=8, color="#64748b")
+    fig.text(0.94, 0.025, f"Hal. {hal}", fontsize=8, color="#666", ha="right"); pdf.savefig(fig); return fig
 
 
 def plan_besok(g, rit, tem, trigger, batas_lambat, hj=None):
@@ -221,7 +295,7 @@ def gambar_hujan(fig, rect, h):
 def halaman_ringkasan(pdf, tgl, g, rit, tem, laporan, trigger, batas_lambat, mulai, akhir, hujan=None, hj=None):
     fig = plt.figure(figsize=(8.27, 11.69), dpi=150)
     fig.patches.append(plt.Rectangle((0, 0.87), 1, 0.13, transform=fig.transFigure, color=GELAP, zorder=0))
-    fig.text(0.06, 0.965, JUDUL + (" - KETERANGAN & PLAN BESOK" if SORE else " - KETERANGAN"), fontsize=13, color="#facc15", fontweight="bold", va="top")
+    fig.text(0.06, 0.965, JUDUL + " - KETERANGAN", fontsize=13, color="#facc15", fontweight="bold", va="top")
     fig.text(0.06, 0.94, tgl_id(tgl), fontsize=24, color="white", fontweight="bold", va="top")
     fig.text(0.06, 0.895, "Kecepatan, titik berhenti & ritase unit WHL  (BSR STA 29  >  107 STA 0)", fontsize=11, color="#e5e7eb", va="top")
     fig.text(0.06, 0.855, f"Periode {mulai:%d/%m %H:%M} - {akhir:%d/%m %H:%M} WIB. Sumber: GPS TrackSolid (per jam), Ritase GPS, laporan lapangan aplikasi ALR. "
@@ -265,23 +339,16 @@ def halaman_ringkasan(pdf, tgl, g, rit, tem, laporan, trigger, batas_lambat, mul
     if not trigger:
         fig.text(0.07, y, "• Tidak ada trigger merah.", fontsize=9, va="top"); y -= 0.019
     y -= 0.01
-    if SORE:
-        fig.text(0.06, y, "Plan besok pagi (briefing)", fontsize=13, fontweight="bold", va="top", color="#1d4ed8"); y -= 0.03
-        for ln in plan_besok(g, rit, tem, trigger, batas_lambat, hj):
-            if y < 0.09: break
-            for k, w in enumerate(textwrap.wrap(ln, 95)):
-                fig.text(0.07 if k == 0 else 0.085, y, ("• " if k == 0 else "") + w, fontsize=9.5, va="top"); y -= 0.019
-        y -= 0.01
-    laporan = laporan[:max(0, int((y - 0.1) / 0.019))]
+    fig.text(0.06, y, ("Plan besok pagi" if SORE else "Plan hari ini") + " ada di Hal. 2 (halaman khusus plan).", fontsize=11, fontweight="bold", va="top", color="#1d4ed8"); y -= 0.035
     ada_ruang = y > 0.11
     if ada_ruang: fig.text(0.06, y, f"Laporan lapangan masuk dari aplikasi ({len(laporan)})", fontsize=13, fontweight="bold", va="top"); y -= 0.03
     for l in laporan[:6]:
         fig.text(0.07, y, f"• {l.get('waktu', '')}  {l.get('judul', '')}  {l.get('tim', '')}", fontsize=9, va="top"); y -= 0.019
     if not laporan and ada_ruang:
         fig.text(0.07, y, "• Belum ada laporan lapangan (CH GPE / WHL) di tanggal ini.", fontsize=9, color="#b45309", va="top"); y -= 0.019
-    fig.text(0.06, 0.035, "Catatan: GPS 1 titik per jam, posisi STA bisa meleset ±1 km. Hal. 1 = skema STA + jalan per KM, Hal. 3 = titik berhenti per STA.",
+    fig.text(0.06, 0.035, "Catatan: GPS 1 titik per jam, posisi STA bisa meleset ±1 km. Hal. 1 = skema STA, Hal. 2 = plan, Hal. 4 = titik berhenti per STA.",
              fontsize=7.5, color="#666")
-    fig.text(0.94, 0.035, "Hal. 2", fontsize=8, color="#666", ha="right")
+    fig.text(0.94, 0.035, "Hal. 3", fontsize=8, color="#666", ha="right")
     pdf.savefig(fig); return fig
 
 
@@ -498,9 +565,10 @@ def main():
     pdfp = os.path.join(a.out, nama + ".pdf")
     with PdfPages(pdfp) as pdf:
         f_peta = halaman_peta(pdf, tgl, g, 1)
+        f_plan = halaman_plan(pdf, tgl, g, rit, tem, trigger, batas, hj, 2)
         f_ket = halaman_ringkasan(pdf, tgl, g, rit, tem, laporan, trigger, batas, mulai, akhir, hujan, hj)
-        f_brh = halaman_berhenti(pdf, tgl, on, off, 3)
-        figs = [f_peta, f_ket, f_brh]  # rit per unit (halaman_rit) tidak dipakai lagi (permintaan 25 Nov)
+        f_brh = halaman_berhenti(pdf, tgl, on, off, 4)
+        figs = [f_peta, f_plan, f_ket, f_brh]  # rit per unit (halaman_rit) tidak dipakai lagi (permintaan 25 Nov)
     for i, f in enumerate(figs, 1):
         f.savefig(os.path.join(a.out, f"{nama}_hal{i}.jpg"), dpi=130, pil_kwargs={"quality": 90})
     print(pdfp, f"{g.unit.nunique()} unit, {len(g)} titik, {len(rit)} rit, {len(tem)} temuan")
