@@ -118,7 +118,7 @@ def temuan(g, d, on, off, ruas, rit, batas_lambat):
     return out
 
 
-def plan_besok(g, rit, tem, trigger, batas_lambat):
+def plan_besok(g, rit, tem, trigger, batas_lambat, hj=None):
     """Plan briefing besok pagi dari data hari ini: prioritas STA buat RM, unit yg perlu dicek, antrean. Tanpa angka material karangan."""
     out = []
     d, on, off = berhenti(g)
@@ -142,6 +142,9 @@ def plan_besok(g, rit, tem, trigger, batas_lambat):
     lam = rit[rit.durasi > batas_lambat]
     if len(lam):
         out.append(f"{len(lam)} rit lambat hari ini: cek driver/unit " + ", ".join(sorted({x.replace('WHL ', '') for x in lam.unit})[:6]) + ".")
+    if hj and hj["total"].max() >= 2:
+        sek = [b for a, b, _, _ in SEKSI if hj["total"][a] >= 2]
+        out.insert(0, f"Habis hujan ({hj['total'].max():.0f} mm): cek genangan, drainase & jalan licin di " + ", ".join(sek) + ". Siapkan batu krokos untuk titik becek.")
     if trigger:
         out.append(f"{len(trigger)} trigger jalan masih terbuka: tindak lanjut di aplikasi ALR.")
     if not out:
@@ -149,7 +152,73 @@ def plan_besok(g, rit, tem, trigger, batas_lambat):
     return out
 
 
-def halaman_ringkasan(pdf, tgl, g, rit, tem, laporan, trigger, batas_lambat, mulai, akhir):
+SEKSI = (("107", "Section 107 (STA 0-9)", 0, 10), ("tengah", "Section Tengah (STA 10-19)", 10, 20), ("bsr", "Section BSR (STA 20-29)", 20, 29.5))
+
+
+def baca_hujan(path, mulai, akhir):
+    """Hujan per jam (mm) 3 section dari JSON {t0, sec:{107,tengah,bsr:[mm/jam]}} (Open-Meteo, diambil Apps Script/peramban).
+    Hasil DataFrame index jam [mulai, akhir), kolom 107/tengah/bsr. None kalau file gak ada / gak nyambung periodenya."""
+    if not path or not os.path.exists(path): return None
+    js = json.load(open(path)); t0 = pd.Timestamp(js["t0"])
+    df = pd.DataFrame({k: pd.Series(v, index=[t0 + pd.Timedelta(hours=i) for i in range(len(v))]) for k, v in js["sec"].items()})
+    df = df[(df.index >= mulai) & (df.index < akhir)]
+    return df if len(df) else None
+
+
+def seksi_sta(sta):
+    return "107" if sta < 10 else "tengah" if sta < 20 else "bsr"
+
+
+def analisa_hujan(h, g):
+    """Ringkas hujan + kaitannya ke kecepatan & berhenti: GPS yang jamnya hujan (>= 0,5 mm di section titik itu) vs kering."""
+    if h is None: return None
+    tot = h.sum(); basah = h.max(axis=1) >= 0.5
+    jam = list(h.index[basah])
+    out = dict(total=tot, jam=jam, maks=h.max(axis=1).max(), jam_maks=h.max(axis=1).idxmax() if h.values.max() > 0 else None,
+               seksi_maks=tot.idxmax() if tot.max() > 0 else None)
+    if len(g):
+        x = g.copy(); x["jam"] = x.waktu.dt.floor("h"); x["sek"] = x.sta.apply(seksi_sta)
+        x["mm"] = [float(h.at[j, s]) if j in h.index else 0.0 for j, s in zip(x.jam, x.sek)]
+        x["hujan"] = x.mm >= 0.5
+        jl = x[x.speed > 3]
+        out["v_hujan"] = float(jl[jl.hujan].speed.mean()) if jl.hujan.sum() >= 3 else None
+        out["v_kering"] = float(jl[~jl.hujan].speed.mean()) if (~jl.hujan).sum() >= 3 else None
+        st = x[(x.speed <= 3) & x.acc & ~x.sta.apply(lambda q: bool(ht.zona_bukan_jalan(q)))]
+        out["henti_hujan"] = int(st.hujan.sum())
+    return out
+
+
+def rentang_jam(jam):
+    """[jam...] -> '15.00-18.00, 21.00-22.00' (jam berurutan digabung)."""
+    if not jam: return "-"
+    grup, a, b = [], jam[0], jam[0]
+    for j in jam[1:]:
+        if j - b <= pd.Timedelta(hours=1): b = j
+        else: grup.append((a, b)); a = b = j
+    grup.append((a, b))
+    return ", ".join(f"{x:%H}.00-{(y + pd.Timedelta(hours=1)):%H}.00" for x, y in grup)
+
+
+def gambar_hujan(fig, rect, h):
+    """Pita hujan per jam x 3 section (biru makin tua = makin deras)."""
+    from matplotlib.colors import ListedColormap, BoundaryNorm
+    ax = fig.add_axes(rect)
+    cm = ListedColormap(["#f3f4f6", "#bfdbfe", "#60a5fa", "#2563eb", "#1e3a8a"]); nm = BoundaryNorm([0, 0.5, 1, 2.5, 5, 999], 5)
+    data = np.array([h["bsr"].values, h["tengah"].values, h["107"].values])
+    ax.imshow(data, aspect="auto", cmap=cm, norm=nm, interpolation="nearest")
+    ax.set_yticks([0, 1, 2]); ax.set_yticklabels(["BSR 20-29", "Tengah 10-19", "107 0-9"], fontsize=7.5)
+    xt = list(range(0, len(h), 2)); ax.set_xticks(xt); ax.set_xticklabels([f"{h.index[i]:%H}" for i in xt], fontsize=7)
+    for i in range(data.shape[0]):
+        for k in range(data.shape[1]):
+            if data[i, k] >= 0.5: ax.text(k, i, f"{data[i, k]:.0f}" if data[i, k] >= 1 else "<1", ha="center", va="center", fontsize=6, color="white" if data[i, k] >= 2.5 else "#1e3a8a")
+    ax.tick_params(length=0); [sp.set_visible(False) for sp in ax.spines.values()]
+    fig.text(0.07, rect[1] - 0.028, "Angka = mm hujan per jam (WIB)", fontsize=7, va="center", color="#555")
+    for k, (c, l) in enumerate([("#bfdbfe", "gerimis < 1 mm/jam"), ("#60a5fa", "1-2,5"), ("#2563eb", "2,5-5"), ("#1e3a8a", "> 5 (deras)")]):
+        fig.patches.append(plt.Rectangle((0.32 + k * 0.17, rect[1] - 0.032), 0.02, 0.008, transform=fig.transFigure, color=c))
+        fig.text(0.345 + k * 0.17, rect[1] - 0.028, l, fontsize=7, va="center")
+
+
+def halaman_ringkasan(pdf, tgl, g, rit, tem, laporan, trigger, batas_lambat, mulai, akhir, hujan=None, hj=None):
     fig = plt.figure(figsize=(8.27, 11.69), dpi=150)
     fig.patches.append(plt.Rectangle((0, 0.87), 1, 0.13, transform=fig.transFigure, color=GELAP, zorder=0))
     fig.text(0.06, 0.965, JUDUL + (" - KETERANGAN & PLAN BESOK" if SORE else " - KETERANGAN"), fontsize=13, color="#facc15", fontweight="bold", va="top")
@@ -170,13 +239,24 @@ def halaman_ringkasan(pdf, tgl, g, rit, tem, laporan, trigger, batas_lambat, mul
     y = 0.71
     fig.text(0.06, y, "Temuan hari ini", fontsize=15, fontweight="bold", va="top"); y -= 0.04
     import textwrap
-    for c, t, s in tem[:7]:
+    for c, t, s in tem[:(4 if hujan is not None else 7)]:
         fig.patches.append(plt.Circle((0.07, y - 0.007), 0.007, transform=fig.transFigure, color=c))
         for ln in textwrap.wrap(t, 80):
             fig.text(0.09, y, ln, fontsize=10.5, fontweight="bold", va="top"); y -= 0.02
         for ln in textwrap.wrap(s, 100):
             fig.text(0.09, y, ln, fontsize=9, color="#444", va="top"); y -= 0.017
         y -= 0.01
+    if hujan is not None:
+        t = hj["total"]; ada = t.max() >= 0.5
+        fig.text(0.06, y, "Hujan di jalan ALR" + (f"  -  {t.max():.0f} mm (terbanyak {dict((a, b) for a, b, _, _ in SEKSI)[hj['seksi_maks']]})" if ada else "  -  tidak hujan"),
+                 fontsize=13, fontweight="bold", va="top", color="#1d4ed8"); y -= 0.026
+        if ada:
+            ln = f"Jam hujan: {rentang_jam(hj['jam'])}. Terderas {hj['maks']:.1f} mm/jam jam {hj['jam_maks']:%H}.00. "
+            if hj.get("v_hujan") and hj.get("v_kering"):
+                ln += f"Kecepatan DT saat hujan {hj['v_hujan']:.0f} km/jam vs kering {hj['v_kering']:.0f} km/jam. "
+            if hj.get("henti_hujan"): ln += f"{hj['henti_hujan']} jam unit berhenti mesin hidup saat hujan."
+            for w in textwrap.wrap(ln, 105): fig.text(0.07, y, w, fontsize=9, va="top"); y -= 0.017
+        gambar_hujan(fig, [0.2, y - 0.058, 0.74, 0.055], hujan); y -= 0.105
     y -= 0.005
     fig.text(0.06, y, f"Trigger jalan dari GPS ({len(trigger)})", fontsize=13, fontweight="bold", va="top"); y -= 0.03
     for t in trigger[:8]:
@@ -187,15 +267,17 @@ def halaman_ringkasan(pdf, tgl, g, rit, tem, laporan, trigger, batas_lambat, mul
     y -= 0.01
     if SORE:
         fig.text(0.06, y, "Plan besok pagi (briefing)", fontsize=13, fontweight="bold", va="top", color="#1d4ed8"); y -= 0.03
-        for ln in plan_besok(g, rit, tem, trigger, batas_lambat):
+        for ln in plan_besok(g, rit, tem, trigger, batas_lambat, hj):
+            if y < 0.09: break
             for k, w in enumerate(textwrap.wrap(ln, 95)):
                 fig.text(0.07 if k == 0 else 0.085, y, ("• " if k == 0 else "") + w, fontsize=9.5, va="top"); y -= 0.019
         y -= 0.01
-    if y < 0.1: laporan = laporan[:0]
-    fig.text(0.06, y, f"Laporan lapangan masuk dari aplikasi ({len(laporan)})", fontsize=13, fontweight="bold", va="top"); y -= 0.03
+    laporan = laporan[:max(0, int((y - 0.1) / 0.019))]
+    ada_ruang = y > 0.11
+    if ada_ruang: fig.text(0.06, y, f"Laporan lapangan masuk dari aplikasi ({len(laporan)})", fontsize=13, fontweight="bold", va="top"); y -= 0.03
     for l in laporan[:6]:
         fig.text(0.07, y, f"• {l.get('waktu', '')}  {l.get('judul', '')}  {l.get('tim', '')}", fontsize=9, va="top"); y -= 0.019
-    if not laporan:
+    if not laporan and ada_ruang:
         fig.text(0.07, y, "• Belum ada laporan lapangan (CH GPE / WHL) di tanggal ini.", fontsize=9, color="#b45309", va="top"); y -= 0.019
     fig.text(0.06, 0.035, "Catatan: GPS 1 titik per jam, posisi STA bisa meleset ±1 km. Hal. 1 = skema STA + jalan per KM, Hal. 3 = titik berhenti per STA.",
              fontsize=7.5, color="#666")
@@ -389,7 +471,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--tgl", required=True); ap.add_argument("--gps", nargs="*"); ap.add_argument("--rit", default=ht.P("data", "rit", "ritase_gps.csv"))
     ap.add_argument("--laporan"); ap.add_argument("--trigger", default=ht.P("docs", "data", "ringkasan.json")); ap.add_argument("--out", default=ht.P("laporan"))
-    ap.add_argument("--sore", action="store_true"); ap.add_argument("--sampai", default="17")
+    ap.add_argument("--hujan"); ap.add_argument("--sore", action="store_true"); ap.add_argument("--sampai", default="17")
     a = ap.parse_args()
     tgl = pd.Timestamp(a.tgl); mulai = tgl + pd.Timedelta(hours=6); akhir = mulai + pd.Timedelta(days=1)
     global JUDUL, SORE
@@ -407,12 +489,16 @@ def main():
         rk = json.load(open(a.trigger))
         if str(rk.get("data_dari", ""))[:10] == a.tgl: trigger = rk.get("trigger", [])
     tem = temuan(g, d, on, off, ruas, rit, batas)
+    hujan = baca_hujan(a.hujan, mulai, akhir); hj = analisa_hujan(hujan, g)
+    if hj and hj["total"].max() >= 0.5:
+        sl = f"Saat hujan {hj['v_hujan']:.0f} km/jam vs kering {hj['v_kering']:.0f} km/jam." if hj.get("v_hujan") and hj.get("v_kering") else ""
+        tem.insert(0, ("#2563eb", f"Hujan {hj['total'].max():.0f} mm, jam {rentang_jam(hj['jam'])}.", sl))
     os.makedirs(a.out, exist_ok=True)
     nama = f"Laporan_{'Sore' if SORE else 'Harian'}_ALR_{tgl.day:02d}{BULAN[tgl.month - 1]}{tgl.year}"
     pdfp = os.path.join(a.out, nama + ".pdf")
     with PdfPages(pdfp) as pdf:
         f_peta = halaman_peta(pdf, tgl, g, 1)
-        f_ket = halaman_ringkasan(pdf, tgl, g, rit, tem, laporan, trigger, batas, mulai, akhir)
+        f_ket = halaman_ringkasan(pdf, tgl, g, rit, tem, laporan, trigger, batas, mulai, akhir, hujan, hj)
         f_brh = halaman_berhenti(pdf, tgl, on, off, 3)
         figs = [f_peta, f_ket, f_brh]  # rit per unit (halaman_rit) tidak dipakai lagi (permintaan 25 Nov)
     for i, f in enumerate(figs, 1):
