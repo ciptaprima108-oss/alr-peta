@@ -98,6 +98,7 @@ def riwayat(seg):
 
 
 MULAI = None
+WA = None  # rekap grup WA (DataFrame) bila --wa ada
 BSR = None  # ringkasan pintu BSR dari GPS per menit (tab GPS ALR RAPAT), diisi main()
 
 
@@ -350,6 +351,19 @@ def gambar_hujan(fig, rect, h):
         fig.text(0.345 + k * 0.17, rect[1] - 0.028, l, fontsize=7, va="center")
 
 
+def baca_wa(path, mulai, akhir):
+    """Rekap grup WA (rekap_wa_<tgl>.csv dari laptop Nata: waktu_wib, grup, lokasi, kategori, ringkasan). Tanpa nama/nomor."""
+    if not path or not os.path.exists(path): return None
+    try: w = pd.read_csv(path, dtype=str, on_bad_lines="skip", engine="python").fillna("")
+    except Exception: return None
+    if "waktu_wib" not in w: return None
+    w["waktu"] = pd.to_datetime(w.waktu_wib, errors="coerce")
+    w = w[(w.waktu >= mulai) & (w.waktu < akhir)].sort_values("waktu")
+    pr = {"jalan": 0, "cuaca": 1, "hujan": 1, "antrean": 2, "antrian": 2}
+    w["p"] = w.kategori.str.lower().map(lambda k: min([v for a, v in pr.items() if a in k] or [9]))
+    return w
+
+
 def halaman_ringkasan(pdf, tgl, g, rit, tem, laporan, trigger, batas_lambat, mulai, akhir, hujan=None, hj=None):
     fig = plt.figure(figsize=(8.27, 11.69), dpi=150)
     fig.patches.append(plt.Rectangle((0, 0.87), 1, 0.13, transform=fig.transFigure, color=GELAP, zorder=0))
@@ -404,6 +418,14 @@ def halaman_ringkasan(pdf, tgl, g, rit, tem, laporan, trigger, batas_lambat, mul
         fig.text(0.07, y, f"• {l.get('waktu', '')}  {l.get('judul', '')}  {l.get('tim', '')}", fontsize=9, va="top"); y -= 0.019
     if not laporan and ada_ruang:
         fig.text(0.07, y, "• Belum ada laporan lapangan (CH GPE / WHL) di tanggal ini.", fontsize=9, color="#b45309", va="top"); y -= 0.019
+    if WA is not None and y > 0.1:
+        y -= 0.012
+        fig.text(0.06, y, f"Catatan grup WA ({len(WA)})", fontsize=13, fontweight="bold", va="top"); y -= 0.03
+        if WA.empty:
+            fig.text(0.07, y, "• Tidak ada catatan jalan/cuaca/antrean di grup.", fontsize=9, color="#666", va="top"); y -= 0.019
+        for _, r in WA.sort_values(["p", "waktu"]).head(int(min(6, (y - 0.06) / 0.019))).sort_values("waktu").iterrows():
+            t = f"• {r.waktu:%H.%M}  {r.lokasi or '-'}  [{r.kategori}]  {r.ringkasan}"
+            fig.text(0.07, y, t[:105] + ("..." if len(t) > 105 else ""), fontsize=9, va="top"); y -= 0.019
     fig.text(0.06, 0.035, "Catatan: GPS 1 titik per jam, posisi STA bisa meleset ±1 km. Hal. 1 = skema STA, Hal. 3 = plan, Hal. 4 = titik berhenti per STA.",
              fontsize=7.5, color="#666")
     fig.text(0.94, 0.035, "Hal. 2", fontsize=8, color="#666", ha="right")
@@ -597,6 +619,7 @@ def main():
     ap.add_argument("--tgl", required=True); ap.add_argument("--gps", nargs="*"); ap.add_argument("--rit", default=ht.P("data", "rit", "ritase_gps.csv"))
     ap.add_argument("--laporan"); ap.add_argument("--trigger", default=ht.P("docs", "data", "ringkasan.json")); ap.add_argument("--out", default=ht.P("laporan"))
     ap.add_argument("--hujan"); ap.add_argument("--sore", action="store_true"); ap.add_argument("--sampai", default="17")
+    ap.add_argument("--wa", help="rekap_wa_<tgl>.csv dari laptop Nata (opsional)")
     ap.add_argument("--rapat", help="CSV tab GPS ALR RAPAT (GPS per menit), opsional")
     a = ap.parse_args()
     tgl = pd.Timestamp(a.tgl); mulai = tgl + pd.Timedelta(hours=6); akhir = mulai + pd.Timedelta(days=1)
@@ -614,8 +637,9 @@ def main():
     if a.trigger and os.path.exists(a.trigger):
         rk = json.load(open(a.trigger))
         if str(rk.get("data_dari", ""))[:10] == a.tgl: trigger = rk.get("trigger", [])
-    global BSR, MULAI
+    global BSR, MULAI, WA
     MULAI = mulai
+    WA = baca_wa(a.wa, mulai, akhir)
     rp = baca_rapat(a.rapat, mulai, akhir)
     BSR = ringkas_bsr(rp) if rp is not None else None
     tem = temuan(g, d, on, off, ruas, rit, batas)
