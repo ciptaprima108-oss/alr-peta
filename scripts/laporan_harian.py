@@ -97,6 +97,37 @@ def riwayat(seg):
     return f" Titik langganan WA Okt: {r}." if r else ""
 
 
+MULAI = None
+BSR = None  # ringkasan pintu BSR dari GPS per menit (tab GPS ALR RAPAT), diisi main()
+
+
+def baca_rapat(path, mulai, akhir):
+    """Tab GPS ALR RAPAT (1 titik/menit) -> DataFrame unit,waktu,lat,lon,speed,acc,area."""
+    if not path or not os.path.exists(path): return None
+    g = pd.read_csv(path, dtype={"area": str, "unit": str})
+    g.columns = [c.lower() for c in g.columns]
+    g["waktu"] = pd.to_datetime(g.waktu)
+    g["acc"] = g.acc.astype(str).str.upper().eq("ON")
+    g["area"] = g.area.fillna("").astype(str).str.replace(r"\.0$", "", regex=True).str.upper()
+    g = g.drop_duplicates(["unit", "waktu"]).sort_values(["unit", "waktu"])
+    g = g[(g.waktu >= mulai) & (g.waktu < akhir)].reset_index(drop=True)
+    return g if len(g) else None
+
+
+def ringkas_bsr(gr_df):
+    """Masuk/keluar geofence BSR WHL (STA ~26,2-26,7) per unit + DT paling ramai per 15 menit."""
+    import hitung_gps_rapat as gr
+    k = gr.kunjungan_area(gr_df, "BSR")
+    if k is None or k.empty: return None
+    utuh = k[~k.masuk_terpotong & ~k.keluar_terpotong]
+    ant = gr.antrean_bsr(gr_df)
+    pun = max(a[1] for a in ant) if ant else 0
+    jam_pun = [a[0].replace(":", ".") for a in ant if a[1] == pun]
+    return dict(n=len(k), unit=k.unit.nunique(), med=int(utuh.menit_di_dalam.median()) if len(utuh) else None,
+                lama=int(utuh.menit_di_dalam.max()) if len(utuh) else None,
+                a=k.masuk.min(), b=k.keluar.max(), puncak=pun, jam_puncak=jam_pun, mulai_data=gr_df.waktu.min())
+
+
 def temuan(g, d, on, off, ruas, rit, batas_lambat):
     out = []
     # 1. tempat berhenti mesin hidup terbanyak (di luar zona antrean/parkir)
@@ -109,7 +140,13 @@ def temuan(g, d, on, off, ruas, rit, batas_lambat):
                         "Unit " + ", ".join(u.replace("WHL ", "") for u in x.u) + ". Antre, tertahan, atau jalan jelek." + riwayat(seg)))
     # 2. antrean BSR / Stockpile Utara
     q = d[d.acc & (d.sta >= 26.2)]
-    if len(q):
+    if BSR:
+        b = BSR
+        out.append((ORANYE, f"Pintu BSR: {b['n']}x DT masuk, jam {b['a']:%H.%M}-{b['b']:%H.%M}"
+                    + (f" (GPS per menit baru ada mulai {b['mulai_data']:%H.%M})." if b["mulai_data"] > MULAI + pd.Timedelta(minutes=30) else "."),
+                    (f"Biasanya {b['med']} mnt di dalam (antre + muat), paling lama {b['lama']} mnt. " if b["med"] else "")
+                    + f"Paling ramai {b['puncak']} DT, jam {', '.join(b['jam_puncak'][:3])}. GPS per menit."))
+    elif len(q):
         out.append((ORANYE, f"STA {q.sta.min():.1f}".replace(".", ",") + (f"-{q.sta.max():.1f}".replace(".", ",") if q.sta.max() - q.sta.min() >= 0.2 else "")
                     + f" (Stockpile Utara/BSR): {q.unit.nunique()} unit diam mesin hidup, {jam_dari(q)}.",
                     "Unit " + ", ".join(sorted({u.replace("WHL ", "") for u in q.unit})) + ". Antre atau muat."))
@@ -166,7 +203,9 @@ def plan_kartu(g, rit, tem, trigger, batas_lambat, hj=None):
         out.append(("DISPATCH", "Pindahkan unit parkir di badan jalan",
                     "Unit " + ", ".join(x.replace("WHL ", "") for x in u[:8]) + f" ({jam_dari(pk)}). Pindah ke area parkir sebelum operasi."))
     q = d[d.acc & (d.sta >= 26.2)] if len(d) else d
-    if len(q) >= 3:
+    if BSR and BSR["med"] and BSR["med"] >= 30:
+        out.append(("DISPATCH", "Atur antrean pintu BSR", f"DT biasanya {BSR['med']} mnt di BSR, paling ramai {BSR['puncak']} DT jam {', '.join(BSR['jam_puncak'][:2])}. Koordinasi jadwal muat."))
+    elif not BSR and len(q) >= 3:
         out.append(("DISPATCH", "Atur antrean Stockpile Utara/BSR", f"{q.unit.nunique()} unit diam mesin hidup di STA {q.sta.min():.1f}".replace(".", ",") + f", {jam_dari(q)}. Koordinasi jadwal muat."))
     lam = rit[rit.durasi > batas_lambat]
     if len(lam):
@@ -317,7 +356,7 @@ def halaman_ringkasan(pdf, tgl, g, rit, tem, laporan, trigger, batas_lambat, mul
     fig.text(0.06, 0.965, JUDUL + " - KETERANGAN", fontsize=13, color="#facc15", fontweight="bold", va="top")
     fig.text(0.06, 0.94, tgl_id(tgl), fontsize=24, color="white", fontweight="bold", va="top")
     fig.text(0.06, 0.895, "Kecepatan, titik berhenti & ritase unit WHL  (BSR STA 29  >  107 STA 0)", fontsize=11, color="#e5e7eb", va="top")
-    fig.text(0.06, 0.855, f"Periode {mulai:%d/%m %H:%M} - {akhir:%d/%m %H:%M} WIB" + (f" (GPS terakhir {g.waktu.max():%H.%M})" if len(g) else "") + ". Sumber: GPS TrackSolid (1 titik/jam), Ritase GPS, aplikasi ALR, catatan grup WA. "
+    fig.text(0.06, 0.855, f"Periode {mulai:%d/%m %H:%M} - {akhir:%d/%m %H:%M} WIB" + (f" (GPS terakhir {g.waktu.max():%H.%M})" if len(g) else "") + ". Sumber: GPS TrackSolid (1 titik/jam" + (" + per menit" if BSR else "") + "), Ritase GPS, aplikasi ALR, catatan grup WA. "
              f"Dibuat otomatis {pd.Timestamp.now(tz='Asia/Jakarta'):%d/%m %H:%M}.", fontsize=7.5, color="#555", va="top", wrap=True)
     normal = rit[rit.durasi <= batas_lambat]
     kotak = [(str(g.unit.nunique()), "unit lewat ALR"), (str(len(rit)), "rit muatan"),
@@ -558,6 +597,7 @@ def main():
     ap.add_argument("--tgl", required=True); ap.add_argument("--gps", nargs="*"); ap.add_argument("--rit", default=ht.P("data", "rit", "ritase_gps.csv"))
     ap.add_argument("--laporan"); ap.add_argument("--trigger", default=ht.P("docs", "data", "ringkasan.json")); ap.add_argument("--out", default=ht.P("laporan"))
     ap.add_argument("--hujan"); ap.add_argument("--sore", action="store_true"); ap.add_argument("--sampai", default="17")
+    ap.add_argument("--rapat", help="CSV tab GPS ALR RAPAT (GPS per menit), opsional")
     a = ap.parse_args()
     tgl = pd.Timestamp(a.tgl); mulai = tgl + pd.Timedelta(hours=6); akhir = mulai + pd.Timedelta(days=1)
     global JUDUL, SORE
@@ -574,6 +614,10 @@ def main():
     if a.trigger and os.path.exists(a.trigger):
         rk = json.load(open(a.trigger))
         if str(rk.get("data_dari", ""))[:10] == a.tgl: trigger = rk.get("trigger", [])
+    global BSR, MULAI
+    MULAI = mulai
+    rp = baca_rapat(a.rapat, mulai, akhir)
+    BSR = ringkas_bsr(rp) if rp is not None else None
     tem = temuan(g, d, on, off, ruas, rit, batas)
     hujan = baca_hujan(a.hujan, mulai, akhir); hj = analisa_hujan(hujan, g)
     if hj and hj["total"].max() >= 0.5:
