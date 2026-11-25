@@ -88,6 +88,15 @@ def jam_dari(x):
     return f"jam {a:%H.%M}-{b:%H.%M}" if a.date() == b.date() else f"{a:%d/%m %H.%M} - {b:%d/%m %H.%M}"
 
 
+# Titik masalah langganan dari catatan kendala grup WA 2-31 Okt 2026 (KM di grup ~ STA).
+RIWAYAT_WA = {8: "blokade", 9: "amblas dekat pipa", 10: "amblas dekat pipa", 14: "gorong-gorong", 15: "gorong-gorong"}
+
+
+def riwayat(seg):
+    r = RIWAYAT_WA.get(int(seg)) or RIWAYAT_WA.get(int(seg) + 1)
+    return f" Titik langganan WA Okt: {r}." if r else ""
+
+
 def temuan(g, d, on, off, ruas, rit, batas_lambat):
     out = []
     # 1. tempat berhenti mesin hidup terbanyak (di luar zona antrean/parkir)
@@ -97,7 +106,7 @@ def temuan(g, d, on, off, ruas, rit, batas_lambat):
         for seg, x in top.iterrows():
             if x.n < 2: continue
             out.append((MERAH, f"STA {seg}-{seg + 1}: DT diam mesin hidup ±{x.n} jam unit, {jam_dari(jalan[jalan.seg == seg])}.",
-                        "Unit " + ", ".join(u.replace("WHL ", "") for u in x.u) + ". Antre, tertahan, atau jalan jelek."))
+                        "Unit " + ", ".join(u.replace("WHL ", "") for u in x.u) + ". Antre, tertahan, atau jalan jelek." + riwayat(seg)))
     # 2. antrean BSR / Stockpile Utara
     q = d[d.acc & (d.sta >= 26.2)]
     if len(q):
@@ -124,7 +133,7 @@ def temuan(g, d, on, off, ruas, rit, batas_lambat):
         for seg, u in top:
             n = len(pk[pk.seg == seg])
             if n >= 3:
-                out.append((ABU, f"STA {seg}-{seg + 1}: parkir mesin mati di badan jalan, {jam_dari(pk[pk.seg == seg])}.", "Unit: " + ", ".join(x.replace("WHL ", "") for x in u) + "."))
+                out.append((ABU, f"STA {seg}-{seg + 1}: parkir mesin mati di badan jalan, {jam_dari(pk[pk.seg == seg])}.", "Unit: " + ", ".join(x.replace("WHL ", "") for x in u) + "." + riwayat(seg)))
     return out
 
 
@@ -308,7 +317,7 @@ def halaman_ringkasan(pdf, tgl, g, rit, tem, laporan, trigger, batas_lambat, mul
     fig.text(0.06, 0.965, JUDUL + " - KETERANGAN", fontsize=13, color="#facc15", fontweight="bold", va="top")
     fig.text(0.06, 0.94, tgl_id(tgl), fontsize=24, color="white", fontweight="bold", va="top")
     fig.text(0.06, 0.895, "Kecepatan, titik berhenti & ritase unit WHL  (BSR STA 29  >  107 STA 0)", fontsize=11, color="#e5e7eb", va="top")
-    fig.text(0.06, 0.855, f"Periode {mulai:%d/%m %H:%M} - {akhir:%d/%m %H:%M} WIB" + (f" (GPS terakhir {g.waktu.max():%H.%M})" if len(g) else "") + ". Sumber: GPS TrackSolid (1 titik/jam), Ritase GPS, aplikasi ALR. "
+    fig.text(0.06, 0.855, f"Periode {mulai:%d/%m %H:%M} - {akhir:%d/%m %H:%M} WIB" + (f" (GPS terakhir {g.waktu.max():%H.%M})" if len(g) else "") + ". Sumber: GPS TrackSolid (1 titik/jam), Ritase GPS, aplikasi ALR, catatan grup WA. "
              f"Dibuat otomatis {pd.Timestamp.now(tz='Asia/Jakarta'):%d/%m %H:%M}.", fontsize=7.5, color="#555", va="top", wrap=True)
     normal = rit[rit.durasi <= batas_lambat]
     kotak = [(str(g.unit.nunique()), "unit lewat ALR"), (str(len(rit)), "rit muatan"),
