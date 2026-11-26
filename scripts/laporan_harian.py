@@ -698,6 +698,12 @@ def main():
     ruas = ruas_speed(g)
     tem = temuan(g, d, on, off, ruas, rit, batas)
     hujan = baca_hujan(a.hujan, mulai, akhir); hj = analisa_hujan(hujan, g)
+    if hj and RAPAT_G is not None and len(RAPAT_G):  # banding kecepatan hujan vs kering pakai GPS per menit (lebih rapat)
+        r = RAPAT_G[(RAPAT_G.area == "") & (RAPAT_G.speed > 3) & (RAPAT_G.sta >= 0.5)].copy()
+        r["mm"] = [float(hujan.at[j, sk]) if j in hujan.index else 0.0 for j, sk in zip(r.waktu.dt.floor("h"), r.sta.apply(seksi_sta))]
+        b, k = r[r.mm >= 0.5], r[r.mm < 0.5]
+        hj["v_hujan"] = float(b.speed.median()) if len(b) >= 60 else None
+        hj["v_kering"] = float(k.speed.median()) if len(k) >= 60 else None
     if hj and hj["total"].max() >= 0.5:
         sl = (f"Saat hujan {hj['v_hujan']:.0f} km/jam vs kering {hj['v_kering']:.0f} km/jam." if hj.get("v_hujan") and hj.get("v_kering")
               else "Perkiraan model cuaca. Titik GPS saat hujan terlalu sedikit untuk banding kecepatan.")
