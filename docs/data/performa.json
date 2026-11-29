@@ -2290,9 +2290,9 @@
     "berhenti": 78.0,
     "km_lambat": 5.0,
     "hujan": 0.0,
-    "trigger": 42.0
+    "trigger": null
    },
-   "indeks": 36,
+   "indeks": 34,
    "status": "Perlu perbaikan",
    "hujan_mm": 51.5,
    "hujan_malam_mm": 42.2,
@@ -2300,8 +2300,45 @@
    "yakin": "sedang",
    "alasan": [
     "Hujan 52 mm, 42 mm semalam",
-    "4 KM DT jalan pelan (13 km/jam ke bawah)",
-    "7 titik jalan merah masih terbuka"
+    "4 KM DT jalan pelan (13 km/jam ke bawah)"
+   ],
+   "kurang": [
+    "data rit belum masuk"
+   ]
+  },
+  {
+   "tanggal": "2026-11-29",
+   "n_trip": null,
+   "median_menit": null,
+   "p90_menit": null,
+   "median_km": null,
+   "n_lambat": null,
+   "pct_lambat": null,
+   "gps_speed": 14.5,
+   "gps_pct_berhenti": 12.7,
+   "gps_unit": 3,
+   "kosong_menit": null,
+   "muat_bsr_menit": null,
+   "bongkar_107_menit": null,
+   "skor": {
+    "durasi": null,
+    "rit_lambat": null,
+    "speed": 54.0,
+    "berhenti": 68.0,
+    "km_lambat": 0.0,
+    "hujan": 0.0,
+    "trigger": 25.0
+   },
+   "indeks": 29,
+   "status": "Perlu perbaikan",
+   "hujan_mm": 45.4,
+   "hujan_malam_mm": 44.6,
+   "km_lambat": 3,
+   "yakin": "sedang",
+   "alasan": [
+    "Hujan 45 mm, 45 mm semalam",
+    "3 KM DT jalan pelan (13 km/jam ke bawah)",
+    "9 titik jalan merah masih terbuka"
    ],
    "kurang": [
     "data rit belum masuk"
@@ -6597,6 +6634,56 @@
     13.5,
     8.3,
     36,
+    2
+   ]
+  ],
+  "2026-11-29": [
+   [
+    9,
+    100,
+    25.4,
+    0.0,
+    3,
+    1
+   ],
+   [
+    10,
+    27,
+    12.4,
+    33.3,
+    3,
+    1
+   ],
+   [
+    11,
+    69,
+    12.5,
+    0.0,
+    5,
+    1
+   ],
+   [
+    13,
+    16,
+    8.4,
+    28.6,
+    7,
+    2
+   ],
+   [
+    14,
+    67,
+    14.9,
+    9.3,
+    43,
+    2
+   ],
+   [
+    16,
+    55,
+    14.3,
+    16.7,
+    18,
     2
    ]
   ]
