@@ -2327,9 +2327,9 @@
     "berhenti": 68.0,
     "km_lambat": 0.0,
     "hujan": 0.0,
-    "trigger": 25.0
+    "trigger": 100.0
    },
-   "indeks": 29,
+   "indeks": 44,
    "status": "Perlu perbaikan",
    "hujan_mm": 45.4,
    "hujan_malam_mm": 44.6,
@@ -2337,8 +2337,7 @@
    "yakin": "sedang",
    "alasan": [
     "Hujan 45 mm, 45 mm semalam",
-    "3 KM DT jalan pelan (13 km/jam ke bawah)",
-    "9 titik jalan merah masih terbuka"
+    "3 KM DT jalan pelan (13 km/jam ke bawah)"
    ],
    "kurang": [
     "data rit belum masuk"
