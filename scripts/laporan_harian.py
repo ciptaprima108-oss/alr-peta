@@ -374,7 +374,7 @@ def halaman_ringkasan(pdf, tgl, g, rit, tem, laporan, trigger, batas_lambat, mul
     fig.text(0.06, 0.965, JUDUL + " - KETERANGAN", fontsize=13, color="#facc15", fontweight="bold", va="top")
     fig.text(0.06, 0.94, tgl_id(tgl), fontsize=24, color="white", fontweight="bold", va="top")
     fig.text(0.06, 0.895, "Kecepatan, titik berhenti & ritase unit WHL  (BSR STA 29  >  107 STA 0)", fontsize=11, color="#e5e7eb", va="top")
-    fig.text(0.06, 0.855, f"Periode {mulai:%d/%m %H:%M} - {akhir:%d/%m %H:%M} WIB" + (f" (GPS terakhir {g.waktu.max():%H.%M})" if len(g) else "") + ". Sumber: GPS TrackSolid (1 titik/jam" + (" + per menit" if BSR else "") + "), Ritase GPS, aplikasi ALR, catatan grup WA. "
+    fig.text(0.06, 0.855, f"Periode {mulai:%d/%m %H:%M} - {akhir:%d/%m %H:%M} WIB" + (f" (GPS terakhir {g.waktu.max():%H.%M})" if len(g) else "") + ". Sumber: GPS TrackSolid (1 titik/jam" + (" + per menit" if RAPAT_G is not None and len(RAPAT_G) else "") + "), Ritase GPS, aplikasi ALR, catatan grup WA. "
              f"Dibuat otomatis {pd.Timestamp.now(tz='Asia/Jakarta'):%d/%m %H:%M}.", fontsize=7.5, color="#555", va="top", wrap=True)
     normal = rit[rit.durasi <= batas_lambat]
     kotak = [(str(g.unit.nunique()), "unit lewat ALR"), (str(len(rit)), "rit muatan"),
