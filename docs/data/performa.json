@@ -2364,7 +2364,7 @@
     "berhenti": 84.0,
     "km_lambat": 63.0,
     "hujan": 0.0,
-    "trigger": 58.0
+    "trigger": null
    },
    "indeks": 56,
    "status": "Perlu perhatian",
@@ -2374,11 +2374,86 @@
    "yakin": "sedang",
    "alasan": [
     "Hujan 44 mm, 28 mm semalam",
-    "1 KM DT jalan pelan (13 km/jam ke bawah)",
-    "5 titik jalan merah masih terbuka"
+    "1 KM DT jalan pelan (13 km/jam ke bawah)"
    ],
    "kurang": [
     "data rit belum masuk"
+   ]
+  },
+  {
+   "tanggal": "2026-12-05",
+   "n_trip": null,
+   "median_menit": null,
+   "p90_menit": null,
+   "median_km": null,
+   "n_lambat": null,
+   "pct_lambat": null,
+   "gps_speed": 17.3,
+   "gps_pct_berhenti": 5.9,
+   "gps_unit": 25,
+   "kosong_menit": null,
+   "muat_bsr_menit": null,
+   "bongkar_107_menit": null,
+   "skor": {
+    "durasi": null,
+    "rit_lambat": null,
+    "speed": 78.0,
+    "berhenti": 85.0,
+    "km_lambat": 33.0,
+    "hujan": 80.0,
+    "trigger": null
+   },
+   "indeks": 69,
+   "status": "Perlu perhatian",
+   "hujan_mm": 5.1,
+   "hujan_malam_mm": 0.1,
+   "km_lambat": 2,
+   "yakin": "sedang",
+   "alasan": [
+    "Hujan 5 mm",
+    "2 KM DT jalan pelan (13 km/jam ke bawah)"
+   ],
+   "kurang": [
+    "data rit belum masuk"
+   ]
+  },
+  {
+   "tanggal": "2026-12-06",
+   "n_trip": null,
+   "median_menit": null,
+   "p90_menit": null,
+   "median_km": null,
+   "n_lambat": null,
+   "pct_lambat": null,
+   "gps_speed": null,
+   "gps_pct_berhenti": null,
+   "gps_unit": 3,
+   "kosong_menit": null,
+   "muat_bsr_menit": null,
+   "bongkar_107_menit": null,
+   "skor": {
+    "durasi": null,
+    "rit_lambat": null,
+    "speed": null,
+    "berhenti": null,
+    "km_lambat": 44.0,
+    "hujan": 90.0,
+    "trigger": 83.0
+   },
+   "indeks": 73,
+   "status": "Perlu perhatian",
+   "hujan_mm": 2.5,
+   "hujan_malam_mm": 1.1,
+   "km_lambat": 1,
+   "yakin": "rendah",
+   "alasan": [
+    "Hujan 2 mm, 1 mm semalam",
+    "1 KM DT jalan pelan (13 km/jam ke bawah)",
+    "2 titik jalan merah masih terbuka"
+   ],
+   "kurang": [
+    "data rit belum masuk",
+    "data GPS kurang"
    ]
   }
  ],
@@ -6811,6 +6886,138 @@
     12.3,
     10.5,
     57,
+    3
+   ]
+  ],
+  "2026-12-05": [
+   [
+    1,
+    30,
+    14.8,
+    38.9,
+    18,
+    3
+   ],
+   [
+    2,
+    90,
+    18.7,
+    3.3,
+    61,
+    3
+   ],
+   [
+    6,
+    91,
+    17.9,
+    0.0,
+    17,
+    1
+   ],
+   [
+    8,
+    96,
+    19.0,
+    0.0,
+    83,
+    6
+   ],
+   [
+    9,
+    86,
+    19.4,
+    9.5,
+    105,
+    7
+   ],
+   [
+    11,
+    78,
+    16.2,
+    5.1,
+    99,
+    5
+   ],
+   [
+    12,
+    81,
+    17.0,
+    5.3,
+    113,
+    6
+   ],
+   [
+    13,
+    90,
+    19.2,
+    5.3,
+    75,
+    3
+   ],
+   [
+    14,
+    73,
+    15.7,
+    6.9,
+    101,
+    4
+   ],
+   [
+    15,
+    82,
+    19.0,
+    11.1,
+    63,
+    3
+   ],
+   [
+    18,
+    80,
+    15.8,
+    1.9,
+    53,
+    2
+   ],
+   [
+    19,
+    97,
+    21.9,
+    2.5,
+    40,
+    2
+   ],
+   [
+    21,
+    64,
+    13.4,
+    6.5,
+    31,
+    1
+   ],
+   [
+    22,
+    87,
+    17.6,
+    2.7,
+    37,
+    2
+   ],
+   [
+    23,
+    71,
+    14.7,
+    5.7,
+    123,
+    4
+   ]
+  ],
+  "2026-12-06": [
+   [
+    0,
+    79,
+    18.0,
+    10.5,
+    19,
     3
    ]
   ]
