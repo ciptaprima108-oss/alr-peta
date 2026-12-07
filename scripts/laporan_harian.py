@@ -244,8 +244,10 @@ def halaman_plan(pdf, tgl, g, rit, tem, trigger, batas_lambat, hj, hal):
         fig.text(0.145, y1 - 0.014, f" {tim} ", fontsize=9.5, color="white", fontweight="bold", va="top",
                  bbox=dict(boxstyle="round,pad=0.3", fc=c, ec="none"))
         fig.text(0.145, y1 - 0.04, judul, fontsize=17 if len(judul) <= 38 else max(12, 17 * 38 / len(judul)), fontweight="bold", color="#0f172a", va="top")
-        for k, w in enumerate(textwrap.wrap(isi, 66)[:2]):
-            fig.text(0.145, y1 - 0.07 - k * 0.018, w, fontsize=11.5, color="#334155", va="top")
+        baris = textwrap.wrap(isi, 66); kecil = len(baris) > 2
+        if kecil: baris = textwrap.wrap(isi, 72)[:3]
+        for k, w in enumerate(baris):
+            fig.text(0.145, y1 - 0.07 - k * (0.016 if kecil else 0.018), w, fontsize=10 if kecil else 11.5, color="#334155", va="top")
         fig.patches.append(plt.Rectangle((0.855, cy - 0.012), 0.024, 0.017, transform=fig.transFigure, fc="white", ec="#64748b", lw=1.5))
         fig.text(0.867, cy - 0.022, "Selesai", fontsize=8, color="#64748b", ha="center", va="top")
     fig.text(0.06, 0.06, "PIC & jam selesai ditulis saat briefing.  RM = Road Maintenance · DISPATCH = pengatur unit · PENGAWAS = pengawas lapangan.",
