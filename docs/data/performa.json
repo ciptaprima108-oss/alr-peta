@@ -2425,35 +2425,108 @@
    "median_km": null,
    "n_lambat": null,
    "pct_lambat": null,
-   "gps_speed": null,
-   "gps_pct_berhenti": null,
-   "gps_unit": 3,
+   "gps_speed": 17.1,
+   "gps_pct_berhenti": 6.1,
+   "gps_unit": 37,
    "kosong_menit": null,
    "muat_bsr_menit": null,
    "bongkar_107_menit": null,
    "skor": {
     "durasi": null,
     "rit_lambat": null,
-    "speed": null,
-    "berhenti": null,
-    "km_lambat": 44.0,
-    "hujan": 90.0,
-    "trigger": 83.0
+    "speed": 76.0,
+    "berhenti": 85.0,
+    "km_lambat": 9.0,
+    "hujan": 92.0,
+    "trigger": null
    },
-   "indeks": 73,
+   "indeks": 65,
    "status": "Perlu perhatian",
-   "hujan_mm": 2.5,
-   "hujan_malam_mm": 1.1,
-   "km_lambat": 1,
-   "yakin": "rendah",
+   "hujan_mm": 2.1,
+   "hujan_malam_mm": 0.6,
+   "km_lambat": 3,
+   "yakin": "sedang",
    "alasan": [
-    "Hujan 2 mm, 1 mm semalam",
-    "1 KM DT jalan pelan (13 km/jam ke bawah)",
-    "2 titik jalan merah masih terbuka"
+    "Hujan 2 mm",
+    "3 KM DT jalan pelan (13 km/jam ke bawah)"
    ],
    "kurang": [
-    "data rit belum masuk",
-    "data GPS kurang"
+    "data rit belum masuk"
+   ]
+  },
+  {
+   "tanggal": "2026-12-07",
+   "n_trip": null,
+   "median_menit": null,
+   "p90_menit": null,
+   "median_km": null,
+   "n_lambat": null,
+   "pct_lambat": null,
+   "gps_speed": 17.0,
+   "gps_pct_berhenti": 3.0,
+   "gps_unit": 24,
+   "kosong_menit": null,
+   "muat_bsr_menit": null,
+   "bongkar_107_menit": null,
+   "skor": {
+    "durasi": null,
+    "rit_lambat": null,
+    "speed": 75.0,
+    "berhenti": 92.0,
+    "km_lambat": 74.0,
+    "hujan": 45.0,
+    "trigger": null
+   },
+   "indeks": 72,
+   "status": "Perlu perhatian",
+   "hujan_mm": 13.7,
+   "hujan_malam_mm": 10.1,
+   "km_lambat": 1,
+   "yakin": "sedang",
+   "alasan": [
+    "Hujan 14 mm, 10 mm semalam",
+    "1 KM DT jalan pelan (13 km/jam ke bawah)"
+   ],
+   "kurang": [
+    "data rit belum masuk"
+   ]
+  },
+  {
+   "tanggal": "2026-12-08",
+   "n_trip": null,
+   "median_menit": null,
+   "p90_menit": null,
+   "median_km": null,
+   "n_lambat": null,
+   "pct_lambat": null,
+   "gps_speed": 18.0,
+   "gps_pct_berhenti": 4.6,
+   "gps_unit": 23,
+   "kosong_menit": null,
+   "muat_bsr_menit": null,
+   "bongkar_107_menit": null,
+   "skor": {
+    "durasi": null,
+    "rit_lambat": null,
+    "speed": 83.0,
+    "berhenti": 88.0,
+    "km_lambat": 56.0,
+    "hujan": 61.0,
+    "trigger": 17.0
+   },
+   "indeks": 61,
+   "status": "Perlu perhatian",
+   "hujan_mm": 9.8,
+   "hujan_malam_mm": 3.2,
+   "km_lambat": 2,
+   "yakin": "sedang",
+   "alasan": [
+    "Hujan 10 mm, 3 mm semalam",
+    "2 KM DT jalan pelan (13 km/jam ke bawah)",
+    "10 titik jalan merah masih terbuka"
+   ],
+   "kurang": [
+    "data rit belum masuk"
    ]
   }
  ],
@@ -7014,11 +7087,463 @@
   "2026-12-06": [
    [
     0,
+    95,
+    20.0,
+    3.8,
+    78,
+    4
+   ],
+   [
+    1,
+    100,
+    28.5,
+    0.0,
+    14,
+    1
+   ],
+   [
+    5,
     79,
-    18.0,
-    10.5,
+    14.9,
+    0.0,
+    11,
+    1
+   ],
+   [
+    6,
+    77,
+    16.1,
+    5.3,
     19,
+    1
+   ],
+   [
+    7,
+    91,
+    18.8,
+    3.3,
+    92,
     3
+   ],
+   [
+    8,
+    93,
+    19.3,
+    3.4,
+    29,
+    1
+   ],
+   [
+    10,
+    82,
+    15.7,
+    0.0,
+    45,
+    2
+   ],
+   [
+    11,
+    86,
+    17.8,
+    3.8,
+    80,
+    7
+   ],
+   [
+    12,
+    66,
+    14.6,
+    9.5,
+    241,
+    10
+   ],
+   [
+    13,
+    84,
+    18.2,
+    6.7,
+    225,
+    10
+   ],
+   [
+    14,
+    87,
+    19.0,
+    6.7,
+    104,
+    6
+   ],
+   [
+    15,
+    91,
+    19.3,
+    4.7,
+    43,
+    2
+   ],
+   [
+    16,
+    66,
+    14.5,
+    9.1,
+    55,
+    8
+   ],
+   [
+    17,
+    71,
+    14.0,
+    3.4,
+    118,
+    11
+   ],
+   [
+    19,
+    67,
+    15.0,
+    9.4,
+    32,
+    6
+   ],
+   [
+    20,
+    72,
+    15.1,
+    6.3,
+    317,
+    12
+   ],
+   [
+    21,
+    90,
+    19.8,
+    7.0,
+    256,
+    15
+   ],
+   [
+    22,
+    76,
+    16.3,
+    6.8,
+    176,
+    8
+   ],
+   [
+    23,
+    96,
+    19.6,
+    1.9,
+    52,
+    4
+   ]
+  ],
+  "2026-12-07": [
+   [
+    2,
+    59,
+    10.8,
+    2.2,
+    45,
+    1
+   ],
+   [
+    3,
+    100,
+    22.5,
+    0.0,
+    26,
+    1
+   ],
+   [
+    8,
+    78,
+    15.1,
+    1.6,
+    129,
+    3
+   ],
+   [
+    9,
+    98,
+    25.7,
+    1.4,
+    72,
+    3
+   ],
+   [
+    10,
+    72,
+    14.0,
+    2.3,
+    129,
+    4
+   ],
+   [
+    11,
+    74,
+    16.2,
+    8.4,
+    95,
+    4
+   ],
+   [
+    12,
+    71,
+    14.8,
+    5.6,
+    89,
+    5
+   ],
+   [
+    13,
+    83,
+    16.7,
+    2.4,
+    164,
+    5
+   ],
+   [
+    14,
+    94,
+    20.5,
+    4.8,
+    62,
+    2
+   ],
+   [
+    15,
+    89,
+    18.3,
+    3.0,
+    33,
+    2
+   ],
+   [
+    16,
+    85,
+    17.5,
+    3.3,
+    92,
+    5
+   ],
+   [
+    17,
+    77,
+    15.3,
+    2.5,
+    158,
+    5
+   ],
+   [
+    18,
+    98,
+    24.0,
+    1.9,
+    107,
+    4
+   ],
+   [
+    19,
+    78,
+    14.7,
+    0.0,
+    66,
+    4
+   ],
+   [
+    20,
+    59,
+    12.2,
+    7.0,
+    114,
+    3
+   ],
+   [
+    21,
+    91,
+    19.5,
+    5.3,
+    38,
+    3
+   ],
+   [
+    22,
+    100,
+    28.8,
+    0.0,
+    28,
+    3
+   ],
+   [
+    23,
+    83,
+    16.1,
+    0.7,
+    139,
+    7
+   ]
+  ],
+  "2026-12-08": [
+   [
+    0,
+    83,
+    18.9,
+    10.2,
+    59,
+    3
+   ],
+   [
+    1,
+    8,
+    6.5,
+    33.3,
+    3,
+    2
+   ],
+   [
+    3,
+    81,
+    15.4,
+    0.0,
+    4,
+    1
+   ],
+   [
+    4,
+    75,
+    16.1,
+    6.7,
+    30,
+    1
+   ],
+   [
+    5,
+    69,
+    12.6,
+    0.0,
+    3,
+    1
+   ],
+   [
+    6,
+    86,
+    17.2,
+    1.5,
+    136,
+    6
+   ],
+   [
+    7,
+    83,
+    17.0,
+    3.9,
+    128,
+    11
+   ],
+   [
+    8,
+    74,
+    15.2,
+    4.7,
+    430,
+    12
+   ],
+   [
+    9,
+    81,
+    18.6,
+    10.9,
+    211,
+    10
+   ],
+   [
+    10,
+    97,
+    21.6,
+    2.7,
+    264,
+    13
+   ],
+   [
+    11,
+    79,
+    16.4,
+    4.9,
+    102,
+    5
+   ],
+   [
+    12,
+    84,
+    17.1,
+    2.8,
+    71,
+    3
+   ],
+   [
+    13,
+    91,
+    19.5,
+    5.2,
+    77,
+    2
+   ],
+   [
+    14,
+    95,
+    18.9,
+    0.0,
+    14,
+    1
+   ],
+   [
+    16,
+    82,
+    16.2,
+    1.4,
+    143,
+    3
+   ],
+   [
+    17,
+    95,
+    26.8,
+    4.3,
+    69,
+    3
+   ],
+   [
+    18,
+    90,
+    17.7,
+    0.0,
+    25,
+    1
+   ],
+   [
+    20,
+    44,
+    10.8,
+    14.3,
+    7,
+    2
+   ],
+   [
+    21,
+    78,
+    15.6,
+    2.8,
+    71,
+    2
+   ],
+   [
+    22,
+    100,
+    29.3,
+    0.0,
+    35,
+    2
    ]
   ]
  },

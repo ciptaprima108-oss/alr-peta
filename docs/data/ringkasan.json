@@ -1,15 +1,15 @@
 {
  "nama_jalan": "ALR (BSR - 107)",
- "data_dari": "2026-12-05 00:13:00",
- "data_sampai": "2026-12-06 00:13:00",
- "n_unit": 40,
- "n_titik": 1398,
+ "data_dari": "2026-12-08 00:08:00",
+ "data_sampai": "2026-12-09 00:08:00",
+ "n_unit": 46,
+ "n_titik": 2242,
  "jumlah_segmen": {
-  "kosong": 74,
-  "hijau": 28,
+  "kosong": 47,
+  "hijau": 39,
   "abu": 26,
-  "merah": 11,
-  "kuning": 6
+  "merah": 24,
+  "kuning": 9
  },
  "trigger": [
   {
@@ -20,8 +20,8 @@
     13
    ],
    "unit": [],
-   "alasan": "21 unit lewat pelan, kecepatan paling pelan 10.9 km/jam. Kemungkinan jalan jelek, licin, atau macet.",
-   "speed_terendah": 10.9,
+   "alasan": "20 unit lewat pelan, kecepatan paling pelan 10.2 km/jam. Kemungkinan jalan jelek, licin, atau macet.",
+   "speed_terendah": 10.2,
    "sta_tengah": 2.6,
    "lat": -3.62729,
    "lon": 103.709392,
@@ -29,33 +29,162 @@
    "judul": "[TRIGGER] Cek jalan STA 2+400 - 2+800"
   },
   {
-   "sta_awal": 6.6,
-   "sta_akhir": 8.4,
+   "sta_awal": 5.0,
+   "sta_akhir": 5.2,
    "seg": [
-    33,
+    25
+   ],
+   "unit": [],
+   "alasan": "20 unit lewat pelan, kecepatan paling pelan 11.6 km/jam. Kemungkinan jalan jelek, licin, atau macet.",
+   "speed_terendah": 11.6,
+   "sta_tengah": 5.1,
+   "lat": -3.635008,
+   "lon": 103.691826,
+   "kode": "STA05000",
+   "judul": "[TRIGGER] Cek jalan STA 5+000 - 5+200"
+  },
+  {
+   "sta_awal": 6.8,
+   "sta_akhir": 7.2,
+   "seg": [
     34,
-    35,
-    36,
-    37,
-    38,
-    39,
-    40,
-    41
+    35
+   ],
+   "unit": [],
+   "alasan": "22 unit lewat pelan, kecepatan paling pelan 9.9 km/jam. Kemungkinan jalan jelek, licin, atau macet.",
+   "speed_terendah": 9.9,
+   "sta_tengah": 7.0,
+   "lat": -3.641404,
+   "lon": 103.679088,
+   "kode": "STA06800",
+   "judul": "[TRIGGER] Cek jalan STA 6+800 - 7+200"
+  },
+  {
+   "sta_awal": 8.0,
+   "sta_akhir": 8.2,
+   "seg": [
+    40
+   ],
+   "unit": [],
+   "alasan": "19 unit lewat pelan, kecepatan paling pelan 11.8 km/jam. Kemungkinan jalan jelek, licin, atau macet.",
+   "speed_terendah": 11.8,
+   "sta_tengah": 8.1,
+   "lat": -3.645149,
+   "lon": 103.671471,
+   "kode": "STA08000",
+   "judul": "[TRIGGER] Cek jalan STA 8+000 - 8+200"
+  },
+  {
+   "sta_awal": 8.6,
+   "sta_akhir": 9.0,
+   "seg": [
+    43,
+    44
    ],
    "unit": [
-    "WHL 045",
-    "WHL 046"
+    "WHL 030"
    ],
-   "alasan": "2 unit melambat/tertahan, kecepatan paling pelan 7 km/jam. Kemungkinan jalan jelek, licin, atau macet.",
-   "speed_terendah": 7.0,
-   "sta_tengah": 7.5,
-   "lat": -3.643051,
-   "lon": 103.675474,
-   "kode": "STA06600",
-   "judul": "[TRIGGER] Cek jalan STA 6+600 - 8+400"
+   "alasan": "1 unit melambat/tertahan, kecepatan paling pelan 9.5 km/jam. Kemungkinan jalan jelek, licin, atau macet.",
+   "speed_terendah": 9.5,
+   "sta_tengah": 8.8,
+   "lat": -3.649206,
+   "lon": 103.668406,
+   "kode": "STA08600",
+   "judul": "[TRIGGER] Cek jalan STA 8+600 - 9+000"
+  },
+  {
+   "sta_awal": 9.4,
+   "sta_akhir": 9.8,
+   "seg": [
+    47,
+    48
+   ],
+   "unit": [
+    "WHL 015",
+    "WHL 052"
+   ],
+   "alasan": "2 unit melambat/tertahan, kecepatan paling pelan 10.3 km/jam. Kemungkinan jalan jelek, licin, atau macet.",
+   "speed_terendah": 10.3,
+   "sta_tengah": 9.6,
+   "lat": -3.65404,
+   "lon": 103.666746,
+   "kode": "STA09400",
+   "judul": "[TRIGGER] Cek jalan STA 9+400 - 9+800"
+  },
+  {
+   "sta_awal": 10.0,
+   "sta_akhir": 10.4,
+   "seg": [
+    50,
+    51
+   ],
+   "unit": [],
+   "alasan": "21 unit lewat pelan, kecepatan paling pelan 7.9 km/jam. Kemungkinan jalan jelek, licin, atau macet.",
+   "speed_terendah": 7.9,
+   "sta_tengah": 10.2,
+   "lat": -3.65775,
+   "lon": 103.669602,
+   "kode": "STA10000",
+   "judul": "[TRIGGER] Cek jalan STA 10+000 - 10+400"
+  },
+  {
+   "sta_awal": 11.6,
+   "sta_akhir": 12.0,
+   "seg": [
+    58,
+    59
+   ],
+   "unit": [],
+   "alasan": "21 unit lewat pelan, kecepatan paling pelan 8.3 km/jam. Kemungkinan jalan jelek, licin, atau macet.",
+   "speed_terendah": 8.3,
+   "sta_tengah": 11.8,
+   "lat": -3.669953,
+   "lon": 103.671279,
+   "kode": "STA11600",
+   "judul": "[TRIGGER] Cek jalan STA 11+600 - 12+000"
+  },
+  {
+   "sta_awal": 12.8,
+   "sta_akhir": 14.0,
+   "seg": [
+    64,
+    65,
+    66,
+    67,
+    68,
+    69
+   ],
+   "unit": [
+    "WHL 037"
+   ],
+   "alasan": "1 unit melambat/tertahan, kecepatan paling pelan 8 km/jam. Kemungkinan jalan jelek, licin, atau macet.",
+   "speed_terendah": 8.0,
+   "sta_tengah": 13.4,
+   "lat": -3.677254,
+   "lon": 103.663374,
+   "kode": "STA12800",
+   "judul": "[TRIGGER] Cek jalan STA 12+800 - 14+000"
+  },
+  {
+   "sta_awal": 14.2,
+   "sta_akhir": 15.0,
+   "seg": [
+    71,
+    72,
+    73,
+    74
+   ],
+   "unit": [],
+   "alasan": "9 unit lewat pelan, kecepatan paling pelan 9.3 km/jam. Kemungkinan jalan jelek, licin, atau macet.",
+   "speed_terendah": 9.3,
+   "sta_tengah": 14.6,
+   "lat": -3.677651,
+   "lon": 103.653957,
+   "kode": "STA14200",
+   "judul": "[TRIGGER] Cek jalan STA 14+200 - 15+000"
   }
  ],
  "label_trigger": "trigger",
  "label_laporan": "laporan-jalan",
- "dibuat": "2026-12-06 00:30 WIB"
+ "dibuat": "2026-12-09 00:13 WIB"
 }
