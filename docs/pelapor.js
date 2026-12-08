@@ -117,13 +117,15 @@
   const POSISI = { cek: 0, rm: 1, ulang: 1, kerja: 1, minta: 1, dikirim: 1, diterima: 1, validasi: 3 };
   const garis = (s) => { const p = POSISI[s] ?? 0; return `<ol class="pl-garis">${LANGKAH.map((t, n) => `<li class="${n < p ? "sudah" : n === p ? "kini" : ""}"><i></i><span>${t}</span></li>`).join("")}</ol>`; };
   function kartuTemuan(t, tombol) {
-    return `<div class="pl-temuan" data-n="${t.nomor}">
+    return `<div class="pl-temuan" data-n="${t.nomor ?? ""}">
       <div class="pl-t-isi">${t.foto ? `<button type="button" class="pl-t-foto" data-lihat-foto="${esc(t.foto)}"><img src="${esc(t.foto)}" loading="lazy" alt="Foto" onerror="this.parentNode.remove()"></button>` : `<span class="pl-t-foto kosong">${t.trig ? "🚨" : "📷"}</span>`}
         <div>${chip(t.s)}<b>${esc(t.judul)}</b><span>${esc(t.isi)}${t.tingkat ? " · " + esc(t.tingkat) : ""}</span>
-        <small>${t.pelapor ? esc(t.pelapor) + ", " : ""}${jam(t.waktu)} · #${t.nomor}${t.x?.oleh || t.x?.pelapor ? ` · terakhir: ${esc(t.x.oleh || t.x.pelapor)}` : ""}${t.x?.proses ? " · sedang dikirim" : ""}</small>
+        <small>${t.pelapor ? esc(t.pelapor) + ", " : ""}${jam(t.waktu)}${t.nomor ? " · #" + t.nomor : ""}${t.x?.oleh || t.x?.pelapor ? ` · terakhir: ${esc(t.x.oleh || t.x.pelapor)}` : ""}${t.x?.proses ? " · sedang dikirim" : ""}</small>
         ${t.s === "ulang" && t.x?.catatan ? `<em>Catatan inspeksi: ${esc(t.x.catatan)}</em>` : ""}</div></div>
       ${garis(t.s)}${tombol ? `<div class="pl-t-aksi">${tombol}</div>` : ""}</div>`;
   }
+  // laporan sudah masuk (Supabase) tapi nomor tiketnya belum ada: tombol menyusul
+  const MENYUSUL = `<p class="pl-menyusul">⏳ Baru masuk. Tombolnya muncul begitu nomor tiket ada, biasanya 1 sampai 3 menit.</p>`;
   const tb = (kelas, data, teks) => `<button type="button" class="pl-ta ${kelas}" ${data}>${teks}</button>`;
   function bagianAlur(peran) {
     if (!A()) return "";
@@ -131,17 +133,17 @@
     const kosong = (t) => `<div class="pl-info"><span>✅</span><p>${t}</p></div>`;
     if (peran === "rm") {
       const tugas = semua.filter((t) => t.s in URUT_RM).sort((a, b) => URUT_RM[a.s] - URUT_RM[b.s] || new Date(b.waktu) - new Date(a.waktu));
-      return judul("Tugas RM", tugas.filter((t) => t.s !== "minta").length) + (tugas.length ? `<div class="pl-tugas2">${tugas.map((t) => kartuTemuan(t,
+      return judul("Tugas RM", tugas.filter((t) => t.s !== "minta").length) + (tugas.length ? `<div class="pl-tugas2">${tugas.map((t) => t.menyusul ? kartuTemuan(t, MENYUSUL) : kartuTemuan(t,
         tb("hijau", `data-kerja="${t.nomor}" data-sta="${t.sta ?? ""}"`, "🛠️ Lapor kerja / selesai") + (t.s === "minta" ? "" : tb("kuning", `data-minta="${t.nomor}" data-sta="${t.sta ?? ""}"`, "📦 Minta material")))).join("")}</div>`
         : kosong("Belum ada temuan dari tim inspeksi. Temuan baru langsung muncul di sini."));
     }
     if (peran === "logistik") {
       const minta = A().permintaan();
-      return judul("Permintaan material", minta.length) + (minta.length ? `<div class="pl-tugas2">${minta.map(({ nomor, d, i }) => `<div class="pl-temuan" data-n="${nomor}">
+      return judul("Permintaan material", minta.length) + (minta.length ? `<div class="pl-tugas2">${minta.map(({ nomor, d, i, menyusul }) => `<div class="pl-temuan" data-n="${nomor ?? ""}">
           <div class="pl-t-isi"><span class="pl-t-foto kosong">📦</span><div><span class="pl-tahap t-kuning">Diminta${d.kapan ? ", " + esc(d.kapan.toLowerCase()) : ""}</span>
           <b>${esc(String(d.jumlah ?? "").replace(".", ","))} ${esc(d.satuan || "")} ${esc(d.barang || "")}</b><span>${d.sta != null ? "Ke STA " + esc(window.ALR_fmtSta ? window.ALR_fmtSta(d.sta) : d.sta) : ""}${d.catatan ? ". " + esc(d.catatan) : ""}</span>
-          <small>${esc(d.pelapor || "")}${d.tim ? " (" + esc(d.tim) + ")" : ""}, ${jam(d.waktu || i.created_at)} · #${nomor}</small></div></div>
-          <div class="pl-t-aksi">${tb("biru", `data-kirim="${nomor}"`, "🚚 Jawab: barang dikirim")}</div></div>`).join("")}</div>`
+          <small>${esc(d.pelapor || "")}${d.tim ? " (" + esc(d.tim) + ")" : ""}, ${jam(d.waktu || i.created_at)}${nomor ? " · #" + nomor : ""}</small></div></div>
+          ${menyusul ? MENYUSUL : `<div class="pl-t-aksi">${tb("biru", `data-kirim="${nomor}"`, "🚚 Jawab: barang dikirim")}</div>`}</div>`).join("")}</div>`
         : kosong("Tidak ada permintaan material yang menunggu."));
     }
     const val = semua.filter((t) => t.s === "validasi"), cek = semua.filter((t) => t.s === "cek"), jalan = semua.filter((t) => t.s !== "validasi" && t.s !== "cek");
@@ -152,20 +154,26 @@
   }
 
   // pemberitahuan: bunyi + toast kalau ada tugas baru untuk tim saya
-  function kunciTugas(peran) {
+  // hanya tahap yang berarti "bola ada di kamu sekarang"
+  const BUNYI = { rm: { rm: "Temuan baru untuk RM", ulang: "Dikembalikan inspeksi: belum beres", dikirim: "Material dikirim Logistik" }, inspeksi: { validasi: "RM selesai, perlu validasi" } };
+  function tugasBunyi(peran) {
     if (!A()) return [];
-    if (peran === "logistik") return A().permintaan().map((p) => "p" + p.nomor);
-    const ku = A().temuan().filter((t) => (peran === "rm" ? A().TAHAP[t.s]?.siapa === "rm" : t.s === "validasi"));
-    return ku.map((t) => t.nomor + ":" + t.s);
+    if (peran === "logistik") return A().permintaan().map((p) => ({ k: "p:" + (p.d?.rid ? "r:" + p.d.rid : p.nomor), judul: "Permintaan material baru",
+      isi: `${String(p.d.jumlah ?? "").replace(".", ",")} ${p.d.satuan || ""} ${p.d.barang || ""}${p.d.sta != null ? " ke STA " + (window.ALR_fmtSta ? window.ALR_fmtSta(p.d.sta) : p.d.sta) : ""}`.replace(/\s+/g, " ").trim() }));
+    const b = BUNYI[peran] || {};
+    return A().temuan().filter((t) => b[t.s]).map((t) => ({ k: t.kunci + ":" + t.s, judul: b[t.s], isi: `${t.judul}${t.isi ? ", " + t.isi : ""}` }));
   }
+  const kunciTugas = (peran) => tugasBunyi(peran).map((x) => x.k);
   function cekBaru() {
     let peran;
     if (!el.hidden) { const p = saya(); if (!p) return; peran = p.tim === "RM" ? "rm" : p.tim === "Logistik" ? "logistik" : "inspeksi"; }
     else { const u = pengguna(); if (!u || u.peran === "pantau") return; peran = u.peran; }
-    const kunci = "alr_alur_lihat_" + peran;
-    const k = kunciTugas(peran), lama = baca(kunci, null), baru = lama ? k.filter((x) => !lama.includes(x)) : [];
-    tulis(kunci, k);
+    const kunci = "alr_alur_bunyi_" + peran;
+    const semua = tugasBunyi(peran), k = semua.map((x) => x.k), lama = baca(kunci, null), baru = lama ? semua.filter((x) => !lama.includes(x.k)) : [];
+    tulis(kunci, [...new Set([...(lama || []), ...k])].slice(-300));
     if (!baru.length) return;
+    // masuk lonceng + Kotak masuk + notifikasi HP (lewat aplikasi.js)
+    if (window.ALR_periksa) return window.ALR_periksa(baru.map((x) => ({ kunci: "tugas-" + peran + "-" + x.k, layar: "tugas", judul: "ALR: " + x.judul, isi: x.isi })));
     const teks = { rm: "Ada tugas baru untuk RM", logistik: "Ada permintaan material", inspeksi: "Ada pekerjaan RM yang perlu divalidasi" }[peran];
     window.ALR_toast?.(`ALR: ${teks}`, `${baru.length} baru`); window.ALR_umumkan?.(`ALR, ${teks.toLowerCase()}`);
   }
@@ -228,7 +236,7 @@
   kotak.addEventListener("click", (e) => {
     if (e.target.closest("[data-segar]")) { klik(); e.target.closest("[data-segar]").textContent = "Memuat..."; segarkan(true); return; }
     const pu = e.target.closest("[data-peran-uji]");
-    if (pu) { klik(); tulis("alr_peran_uji", pu.dataset.peranUji); tulis("alr_alur_lihat_" + pu.dataset.peranUji, null); gambarTugas(); segarkan(true); return; }
+    if (pu) { klik(); tulis("alr_peran_uji", pu.dataset.peranUji); tulis("alr_alur_bunyi_" + pu.dataset.peranUji, null); gambarTugas(); segarkan(true); return; }
     const bk = e.target.closest("[data-buka]");
     if (bk) { klik(); window.ALR_buka?.(bk.dataset.buka); return; }
     aksiAlur(e);

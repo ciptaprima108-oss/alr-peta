@@ -32,7 +32,7 @@
       // ambil 2x rentang supaya bisa dibandingkan dengan rentang sebelumnya (kemarin / minggu lalu)
       const lebar = st.periode === "semua" ? 0 : +st.periode === 1 ? jamHariIni() : +st.periode * 864e5;
       const batas = Date.now() - lebar, sejak = lebar ? `&waktu=gte.${new Date(batas - (+st.periode === 1 ? 864e5 : lebar)).toISOString()}` : "";
-      const semua = await window.ALR_db.minta(`laporan?select=*&order=waktu.desc&limit=4000${sejak}`) || [];
+      const semua = ((await window.ALR_db.minta(`laporan?select=*&order=waktu.desc&limit=4000${sejak}`)) || []).filter((x) => x.data?.jenis !== "validasi");   // baris validasi = catatan tahap, bukan laporan
       st.data = lebar ? semua.filter((r) => new Date(r.waktu) >= batas) : semua;
       st.lalu = lebar ? semua.length - st.data.length : null;
     } catch (e) { st.salah = /belum-diatur/.test(e.message) ? "Database belum disambungkan oleh admin." : !navigator.onLine ? "Tidak ada sinyal. Coba lagi saat ada sinyal." : "Database belum bisa dihubungi. Coba muat ulang."; }

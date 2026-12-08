@@ -168,7 +168,7 @@ body.peta-penuh main#petaArea { position: fixed; inset: 0 0 calc(var(--tabh) + e
 .kotak-baris.baru { box-shadow: inset 4px 0 0 var(--kuning), var(--bayang); }
 .kotak-baris.baru b::after { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #FF4D3D; margin-left: 8px; vertical-align: 2px; }
 .kt-gb { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; font-size: 24px; flex-shrink: 0; }
-.kt-gb.merah { background: var(--merah-muda); color: var(--merah); } .kt-gb.biru { background: var(--biru-muda); color: var(--biru); }
+.kt-gb.merah { background: var(--merah-muda); color: var(--merah); } .kt-gb.biru { background: var(--biru-muda); color: var(--biru); } .kt-gb.hijau { background: var(--hijau-muda); color: var(--hijau); }
 .kt-panah { font-size: 22px; color: var(--pudar); }
 .kosong-besar { text-align: center; padding: 40px 20px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .kosong-besar .kb-gb, .kosong-besar .kb-gb .ikon3d { width: 96px; height: 96px; }

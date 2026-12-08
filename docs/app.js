@@ -141,9 +141,12 @@
       [trig, lap] = pilah((await r.json()).filter((i) => !i.pull_request));
       }
       // ambil komentar (foto pengawas biasanya di komentar) untuk tiket yang punya komentar
-      await Promise.all([...trig, ...lap].slice(0, 40).map(async (i) => {
+      // semua tiket diolah (dulu hanya 40 pertama: lebih dari 40 tiket membuat daftar gagal tampil). Komentar hanya diambil
+      // untuk tiket dari GitHub API (tiket.json sudah berisi komentar), paling banyak 40 supaya tidak kena batas akses.
+      await Promise.all([...trig, ...lap].map(async (i, n) => {
+        const adaTeks = i._teks != null;
         i._teks = i._teks ?? i.body ?? "";
-        if (i.comments > 0) {
+        if (!adaTeks && n < 40 && i.comments > 0) {
           try { const c = await (await fetch(i.comments_url + "?per_page=100")).json(); i._teks += "\n" + c.map((x) => x.body).join("\n"); } catch (e) {}
         }
         i._gambar = [...new Set(i._teks.match(polaGambar) || [])];

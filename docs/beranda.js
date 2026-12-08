@@ -196,7 +196,7 @@
   function gambarKotak() {
     const el = $("listKotak");
     el.innerHTML = kotak.length ? kotak.map((x, i) => `<button type="button" class="kotak-baris${x.t > baca ? " baru" : ""}" data-i="${i}">
-      <span class="kt-gb ${x.layar === "laporan" ? "biru" : "merah"}"><svg class="ik"><use href="#i-${x.layar === "laporan" ? "kamera" : "awas"}"/></svg></span>
+      <span class="kt-gb ${x.layar === "laporan" ? "biru" : x.layar === "tugas" ? "hijau" : "merah"}"><svg class="ik"><use href="#i-${x.layar === "laporan" ? "kamera" : x.layar === "tugas" ? "cek" : "awas"}"/></svg></span>
       <div><b>${esc(x.judul.replace(/^ALR:\s*/, ""))}</b><small>${esc(x.isi || "")}</small><em>${lalu(x.t)}</em></div><svg class="ik kt-panah"><use href="#i-kanan"/></svg></button>`).join("")
       : `<div class="kosong-besar"><span class="kb-gb" data-ikon="laporan">${window.ALR_ikon3d?.("laporan") || ""}</span><h3>Belum ada pesan</h3><p>Pemberitahuan jalan merah dan laporan lapangan akan muncul di sini.</p></div>`;
     el.querySelectorAll(".kotak-baris").forEach((b) => b.onclick = () => { klik(); window.ALR_buka?.(kotak[+b.dataset.i].layar); });
