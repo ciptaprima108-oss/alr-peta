@@ -2512,9 +2512,9 @@
     "berhenti": 88.0,
     "km_lambat": 56.0,
     "hujan": 61.0,
-    "trigger": 17.0
+    "trigger": null
    },
-   "indeks": 61,
+   "indeks": 72,
    "status": "Perlu perhatian",
    "hujan_mm": 9.8,
    "hujan_malam_mm": 3.2,
@@ -2522,11 +2522,83 @@
    "yakin": "sedang",
    "alasan": [
     "Hujan 10 mm, 3 mm semalam",
-    "2 KM DT jalan pelan (13 km/jam ke bawah)",
-    "10 titik jalan merah masih terbuka"
+    "2 KM DT jalan pelan (13 km/jam ke bawah)"
    ],
    "kurang": [
     "data rit belum masuk"
+   ]
+  },
+  {
+   "tanggal": "2026-12-09",
+   "n_trip": null,
+   "median_menit": null,
+   "p90_menit": null,
+   "median_km": null,
+   "n_lambat": null,
+   "pct_lambat": null,
+   "gps_speed": 17.8,
+   "gps_pct_berhenti": 0.8,
+   "gps_unit": 8,
+   "kosong_menit": null,
+   "muat_bsr_menit": null,
+   "bongkar_107_menit": null,
+   "skor": {
+    "durasi": null,
+    "rit_lambat": null,
+    "speed": 82.0,
+    "berhenti": 98.0,
+    "km_lambat": 100.0,
+    "hujan": 47.0,
+    "trigger": null
+   },
+   "indeks": 82,
+   "status": "Kondisi baik",
+   "hujan_mm": 13.3,
+   "hujan_malam_mm": 0.3,
+   "km_lambat": 0,
+   "yakin": "sedang",
+   "alasan": [
+    "Hujan 13 mm"
+   ],
+   "kurang": [
+    "data rit belum masuk"
+   ]
+  },
+  {
+   "tanggal": "2026-12-10",
+   "n_trip": null,
+   "median_menit": null,
+   "p90_menit": null,
+   "median_km": null,
+   "n_lambat": null,
+   "pct_lambat": null,
+   "gps_speed": null,
+   "gps_pct_berhenti": null,
+   "gps_unit": 2,
+   "kosong_menit": null,
+   "muat_bsr_menit": null,
+   "bongkar_107_menit": null,
+   "skor": {
+    "durasi": null,
+    "rit_lambat": null,
+    "speed": null,
+    "berhenti": null,
+    "km_lambat": null,
+    "hujan": 76.0,
+    "trigger": 100.0
+   },
+   "indeks": 88,
+   "status": "Kondisi baik",
+   "hujan_mm": 6.1,
+   "hujan_malam_mm": 2.2,
+   "km_lambat": null,
+   "yakin": "rendah",
+   "alasan": [
+    "Hujan 6 mm, 2 mm semalam"
+   ],
+   "kurang": [
+    "data rit belum masuk",
+    "data GPS kurang"
    ]
   }
  ],
@@ -7543,6 +7615,98 @@
     29.3,
     0.0,
     35,
+    2
+   ]
+  ],
+  "2026-12-09": [
+   [
+    0,
+    100,
+    22.4,
+    0.0,
+    18,
+    3
+   ],
+   [
+    1,
+    96,
+    22.1,
+    2.9,
+    34,
+    3
+   ],
+   [
+    8,
+    85,
+    16.4,
+    0.0,
+    5,
+    1
+   ],
+   [
+    9,
+    91,
+    17.8,
+    0.0,
+    4,
+    1
+   ],
+   [
+    12,
+    100,
+    22.5,
+    0.0,
+    8,
+    2
+   ],
+   [
+    13,
+    87,
+    16.8,
+    0.0,
+    12,
+    3
+   ],
+   [
+    14,
+    90,
+    17.7,
+    0.0,
+    4,
+    1
+   ],
+   [
+    19,
+    84,
+    16.1,
+    0.0,
+    16,
+    3
+   ],
+   [
+    20,
+    62,
+    10.8,
+    0.0,
+    18,
+    3
+   ],
+   [
+    21,
+    52,
+    8.6,
+    0.0,
+    9,
+    2
+   ]
+  ],
+  "2026-12-10": [
+   [
+    2,
+    57,
+    10.8,
+    3.8,
+    26,
     2
    ]
   ]
