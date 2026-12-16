@@ -405,31 +405,39 @@
   async function kirimPaket(p) {
     if (!navigator.onLine) throw new Error("offline");
     const cfg = await muatCfg();
+    // Supabase dulu (kecil, 1-2 detik): HP lain langsung lihat tahap barunya. Foto + tiket GitHub menyusul lewat relay.
+    await Promise.race([keDatabase(p, null), new Promise((ok) => setTimeout(ok, 8000))]);
+    setTimeout(() => window.ALR_alur?.segarDb?.(), 300);
     let hasil;
     if (window.ALR_adaToken?.()) { try { hasil = await lewatToken(p); } catch (e) { if (!cfg.relay) throw e; } }
     if (hasil === undefined && cfg.relay) hasil = await lewatRelay(cfg.relay, p);
     if (hasil === undefined) throw new Error("belum-ada-jalur");
-    keDatabase(p, hasil); // salinan ke Supabase; "antre" juga berarti relay sudah terima
     return hasil;
   }
   // Tahap 1 Supabase: salin laporan ke tabel "laporan". Gagal di sini tidak membatalkan laporan.
   function keDatabase(p, nomor) {
-    if (!window.ALR_db) return;
+    if (!window.ALR_db) return Promise.resolve();
     try {
       const sumber = p.baru?.isi || p.komentar?.[0]?.isi || "";
       const m = sumber.match(/<!-- alr (.*?) -->/s); if (!m) return;
       const d = JSON.parse(m[1]);
-      if (d.jenis === "keputusan" || d.jenis === "validasi") return;            // keputusan atasan hanya komentar di tiket, bukan laporan baru
-      const jenis = ["inspeksi", "logistik", "rm", "lainnya"].includes(d.jenis) ? d.jenis : { "laporan-jalan": "inspeksi", logistik: "logistik", "pekerjaan-rm": "rm" }[p.baru?.label] || (p.baru ? "lainnya" : "logistik");
+      if (d.jenis === "keputusan") return Promise.resolve();            // keputusan atasan hanya komentar di tiket, bukan laporan baru
       const angka = (v) => (v == null || v === "" || isNaN(+v) ? null : +v);
-      window.ALR_db.aktif().then((ok) => ok && window.ALR_db.simpanLaporan({
+      // validasi tim inspeksi: dicatat sebagai baris tahap (data.jenis "validasi"), tidak tampil sebagai laporan baru
+      if (d.jenis === "validasi") return window.ALR_db.aktif().then((ok) => ok && window.ALR_db.simpanLaporan({
+        rid: p.rid || null, jenis: "lainnya", judul: `[VALIDASI] ${d.hasil === "valid" ? "Sudah beres" : "Belum beres"} #${d.temuan || "?"}`,
+        pelapor: (d.oleh || "").slice(0, 80) || null, tim: (d.tim || "").slice(0, 60) || null, status: d.hasil === "valid" ? "Valid" : "Belum beres",
+        trigger_no: angka(d.temuan), sumber: "aplikasi", waktu: d.waktu || new Date().toISOString(), data: d,
+      })).catch((e) => console.warn("ALR db:", e.message));
+      const jenis = ["inspeksi", "logistik", "rm", "lainnya"].includes(d.jenis) ? d.jenis : { "laporan-jalan": "inspeksi", logistik: "logistik", "pekerjaan-rm": "rm" }[p.baru?.label] || (p.baru ? "lainnya" : "logistik");
+      return window.ALR_db.aktif().then((ok) => ok && window.ALR_db.simpanLaporan({
         rid: p.rid || null, jenis, judul: (p.baru?.judul || `[LOGISTIK] Update permintaan #${d.permintaan || "?"}`).slice(0, 200),
         pelapor: (d.pelapor || d.nama || "").slice(0, 80) || null, tim: (d.tim || "").slice(0, 60) || null,
         sta: angka(d.sta), lat: angka(d.lat), lon: angka(d.lon), status: d.status || null,
         trigger_no: angka(d.trigger), tiket_no: typeof nomor === "number" ? nomor : angka(d.permintaan),
         sumber: "aplikasi", waktu: d.waktu ? new Date(d.waktu).toISOString() : new Date().toISOString(), data: d,
       })).catch((e) => console.warn("ALR db:", e.message));
-    } catch (e) { console.warn("ALR db:", e.message); }
+    } catch (e) { console.warn("ALR db:", e.message); return Promise.resolve(); }
   }
 
   // ---------- antrean di HP (kalau belum terkirim) ----------
@@ -533,7 +541,7 @@
     const kirim = navigator.onLine ? kirimSatu(paket.rid) : Promise.resolve(false);
     const hasil = await Promise.race([kirim, new Promise((ok) => setTimeout(() => ok("lama"), 20000))]);
     if (hasil === true) {
-      selesai(true, `Laporan terkirim · ${noLap}`, "Muncul di Laporan lapangan dan Kotak masuk dalam 1 sampai 3 menit.", judul, foto);
+      selesai(true, `Laporan terkirim · ${noLap}`, "Langsung masuk ke HP tim yang menangani. Foto dan nomor tiket menyusul 1 sampai 3 menit.", judul, foto);
       window.ALR_umumkan?.("ALR, laporan terkirim");
       setTimeout(() => window.ALR_muatTiket?.(), 4000);
       setTimeout(() => window.ALR_cekLonceng?.(), 3000);       // masuk lonceng / Kotak masuk sekarang, tidak menunggu jadi tiket
