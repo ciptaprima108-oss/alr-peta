@@ -57,6 +57,8 @@
     if (!mm && !bm) { el.innerHTML = '<p class="kecil">Ramalan 3 hari belum bisa dimuat. Cek sinyal internet, nanti dicoba lagi otomatis.</p>'; return; }
     const besok = Date.now() + 7 * 3600000 - 6 * 3600000;            // awal: hari tambang berikutnya yang masih utuh
     const hari = [1, 2, 3].map((i) => new Date(besok + i * 86400000).toISOString().slice(0, 10));
+    window.ALR_HUJAN3 = hari.map((d) => { const v = SECTION.map((_, i) => mm?.[i]?.[d] || []).filter((x) => x.length >= 3).map(tengah); return { d, mm: v.length ? Math.max(...v) : null, basah: (bm?.[d] || []).filter((c) => /hujan|petir/i.test(c.teks)).map((c) => c.jam) }; });
+    window.dispatchEvent(new CustomEvent("alr:hujan3"));
     el.innerHTML = hari.map((d) => {
       const sec = SECTION.map(([n], i) => ({ n, v: mm?.[i]?.[d] || [] })).filter((s) => s.v.length >= 3);
       const top = sec.length ? sec.reduce((a, c) => (tengah(c.v) > tengah(a.v) ? c : a)) : null;

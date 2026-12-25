@@ -236,7 +236,7 @@
     aturMenu(aturan(u));
   }
   // menu dan tombol lapor di Beranda mengikuti peran; "Tampilkan semua menu" membuka sisanya
-  const MENU = { petugas: ["trigger", "km", "km200", "hujan", "grafik", "laporan", "rekap"], lihat: ["rekap", "km", "hujan", "laporan"] };
+  const MENU = { petugas: ["trigger", "km", "km200", "hujan", "grafik", "laporan", "rekap", "kotak", "profil"], lihat: ["rekap", "km", "hujan", "laporan", "kotak", "profil"] };
   const LAPOR = { petugas: ["inspeksi", "logistik", "rm", "lainnya"], lihat: [] };
   let menuSemua = false;
   function aturMenu(peran) {

@@ -76,6 +76,7 @@
   const filter = document.querySelector("#filterSimpan .filter");
   let aktif = null;
   function buka(nama, dariRiwayat = false) {
+    if (nama === "tugas" && $("layarPelapor")?.hidden !== false) { window.ALR_kerjaan?.("rusak"); nama = "kerjaan"; }   // dari Kotak masuk
     if (nama === "tugas") {           // dari Kotak masuk: kembali ke Beranda, tunjukkan kartu Tugas saya
       if (aktif) history.state?.lyr ? history.back() : tutup();
       setTimeout(() => (document.querySelector("#layarPelapor:not([hidden]) .pl-badan") || $("tugasSaya"))?.scrollIntoView({ behavior: "smooth", block: "start" }), 380);
@@ -340,8 +341,9 @@
     database: ["#9FE6C1", "#0F8A5F", '<ellipse cx="32" cy="18" rx="15" ry="5.5" fill="#fff"/><path d="M17 18v9c0 3 6.7 5.5 15 5.5S47 30 47 27v-9c0 3-6.7 5.5-15 5.5S17 21 17 18z" fill="#E3FBEF"/><path d="M17 30v9c0 3 6.7 5.5 15 5.5S47 42 47 39v-9c0 3-6.7 5.5-15 5.5S17 33 17 30z" fill="#fff"/><path d="M17 42v6c0 3 6.7 5.5 15 5.5S47 51 47 48v-6c0 3-6.7 5.5-15 5.5S17 45 17 42z" fill="#E3FBEF"/><circle cx="41" cy="27" r="1.8" fill="#0F8A5F"/><circle cx="41" cy="39" r="1.8" fill="#0F8A5F"/><circle cx="41" cy="49" r="1.8" fill="#0F8A5F"/>'],
     rm: ["#8FD3FF", "#0B4EA2", '<path d="M14 36h22l4-10h8v16H14z" fill="#FFD54F"/><rect x="38" y="20" width="10" height="10" rx="2" fill="#fff"/><path d="M8 46h22" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M18 36l-6 10" stroke="#fff" stroke-width="3"/><circle cx="22" cy="46" r="5" fill="#2B3134"/><circle cx="44" cy="46" r="5" fill="#2B3134"/><circle cx="22" cy="46" r="2" fill="#CFD8DC"/><circle cx="44" cy="46" r="2" fill="#CFD8DC"/>'],
   };
+  let nomorIkon = 0;                    // id unik: kalau sama, ikon jadi polos saat ikon kembarannya tersembunyi
   function ikon3d(nama) {
-    const [a, b, isi] = IKON3D[nama], id = "i3d-" + nama;
+    const [a, b, isi] = IKON3D[nama], id = "i3d-" + nama + "-" + (++nomorIkon);
     return `<svg class="ikon3d" viewBox="0 0 64 64" aria-hidden="true"><defs>
       <linearGradient id="${id}-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>
       <linearGradient id="${id}-k" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>

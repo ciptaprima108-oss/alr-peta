@@ -162,9 +162,9 @@
   $("bnRel").addEventListener("pointerdown", () => mulaiBanner());
 
   // ---------- menu bawah ----------
-  const NAMA_TAB = { peta: "peta", kotak: "kotak", forum: "forum", profil: "akun" };
+  const NAMA_TAB = { peta: "peta", kerjaan: "kerjaan", satukm: "beranda", trigger: "kerjaan", keputusan: "kerjaan", laporan: "kerjaan" };
   function tandaiTab(lyr) {
-    const t = lyr == null ? "beranda" : NAMA_TAB[lyr] || "";
+    const t = lyr == null ? "beranda" : NAMA_TAB[lyr] || "menu";
     document.querySelectorAll("#tabbar [data-tab]").forEach((b) => b.classList.toggle("aktif", b.dataset.tab === t));
   }
   window.addEventListener("alr:layar", (e) => { tandaiTab(e.detail.aktif); if (e.detail.aktif === "kotak") bacaKotak(); });

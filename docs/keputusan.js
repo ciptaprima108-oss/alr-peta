@@ -61,6 +61,7 @@
   }
 
   let ALUR = {};
+  window.ALR_keputusan = { butir, kartu };      // dipakai rombak.js (layar Kerjaan)
   function tampil() {
     const el = $("listKep"); if (!el) return;
     ALUR = {}; (window.ALR_alur?.temuan() || []).forEach((t) => { ALUR[t.nomor] = t; t.ikut.forEach((n) => ALUR[n] = t); });
@@ -68,6 +69,7 @@
     const badge = $("ubinKep"); if (badge) { badge.hidden = !perlu.length; badge.textContent = perlu.length; }
     if ($("kepJml")) $("kepJml").innerHTML = `<button type="button" data-kep-saring="perlu" class="${SARING === "perlu" ? "aktif" : ""}">Perlu keputusan <b>${perlu.length}</b></button><button type="button" data-kep-saring="sudah" class="${SARING === "sudah" ? "aktif" : ""}">Sudah diputuskan <b>${sudah.length}</b></button>`;
     const daftar = SARING === "perlu" ? perlu : sudah;
+    window.dispatchEvent(new CustomEvent("alr:keputusan"));
     el.innerHTML = daftar.length ? daftar.map(kartu).join("") : `<div class="kp-kosong"><span>✅</span><h3>${SARING === "perlu" ? "Semua sudah diputuskan" : "Belum ada keputusan"}</h3><p>${SARING === "perlu" ? "Tidak ada trigger atau laporan yang menunggu." : "Keputusan yang dikirim akan muncul di sini."}</p></div>`;
   }
 
