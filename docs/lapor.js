@@ -17,17 +17,17 @@
 
   // ---------- pilihan isian (bisa ditambah di sini) ----------
   const JENIS = {
-    inspeksi: { nama: "Inspeksi jalan", label: "laporan-jalan", tag: "INSPEKSI", ikon: "inspeksi" },
-    logistik: { nama: "Logistik", label: "logistik", tag: "LOGISTIK", ikon: "logistik" },
-    rm: { nama: "Pekerjaan RM", label: "pekerjaan-rm", tag: "PEKERJAAN RM", ikon: "rm" },
+    inspeksi: { nama: "Jalan rusak", label: "laporan-jalan", tag: "INSPEKSI", ikon: "inspeksi" },
+    logistik: { nama: "Material", label: "logistik", tag: "LOGISTIK", ikon: "logistik" },
+    rm: { nama: "Perbaikan jalan", label: "pekerjaan-rm", tag: "PEKERJAAN RM", ikon: "rm" },
     lainnya: { nama: "Hujan / lainnya", label: "laporan-jalan", tag: "LAINNYA", ikon: "hujan" },
   };
-  const TIM_INSPEKSI = ["CH GPE", "WHL", "Patroli", "ALR", "Lainnya"];   // RM tidak ikut inspeksi: RM hanya mengerjakan setelah laporan disetujui
+  const TIM_INSPEKSI = ["CH GPE", "WHL", "Patroli", "ALR", "Lainnya"];
   const KATEGORI_LAIN = ["Hujan deras", "Banjir / genangan", "Kecelakaan / insiden", "Unit mogok / rusak", "Antrean panjang", "Lainnya"];
   // nomor laporan seragam: L + tanggal WIB (yymmdd) + 4 huruf acak, contoh L251125-K7QF. Dicap di foto dan jadi bukti untuk pelapor.
   const nomorBaru = () => { const t = new Date(Date.now() + 7 * 36e5).toISOString(); const a = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
     return `L${t.slice(2, 4)}${t.slice(5, 7)}${t.slice(8, 10)}-${Array.from({ length: 4 }, () => a[Math.floor(Math.random() * a.length)]).join("")}`; };
-  const TIM_LOGISTIK = ["Logistik", "RM", "CH GPE", "WHL", "ALR", "Lainnya"];
+  const TIM_LOGISTIK = TIM_INSPEKSI;   // sejak 25 Des 2026 semua laporan diisi tim lapangan
   const KENDALA = ["Licin / becek", "Berlubang / bergelombang", "Genangan air", "Amblas / longsor", "Tanjakan berat / unit selip",
     "Unit terjebak / tertahan", "Drainase tersumbat", "Debu tebal", "Tanggul / rambu rusak", "Jalan normal (trigger palsu)"];
   const TINGKAT = ["Ringan", "Sedang", "Berat, perlu segera"];
@@ -56,11 +56,13 @@
 
   // ---------- keadaan form ----------
   let st = null;
+  function lokasiGps() {
+    if (!gps || gps.lat == null || gps.akurasi > 150) return null;
+    const t = window.ALR_staTerdekat?.(gps.lat, gps.lon);
+    return { lat: gps.lat, lon: gps.lon, akurasi: gps.akurasi, sumber: "gps", sta: t && t.jarak_m <= 600 ? t.sta : null, luar: !t || t.jarak_m > 600 };
+  }
   function lokasiSekarang() {
-    if (gps && gps.lat != null && gps.akurasi <= 150) {
-      const t = window.ALR_staTerdekat?.(gps.lat, gps.lon);
-      return { lat: gps.lat, lon: gps.lon, akurasi: gps.akurasi, sumber: "gps", sta: t && t.jarak_m <= 600 ? t.sta : null, luar: !t || t.jarak_m > 600 };
-    }
+    const g = lokasiGps(); if (g) return g;
     if (st?.ll) return { lat: st.ll[0], lon: st.ll[1], sumber: st.trigger ? "trigger" : "peta", sta: st.sta };
     if (st?.sta != null) { const ll = window.ALR_posisiSta?.(st.sta); return { lat: ll?.[0], lon: ll?.[1], sumber: "peta", sta: st.sta }; }
     return null;
@@ -81,10 +83,18 @@
   // kalau STA yang diisi beda jauh dari posisi HP, beri tahu dan tawarkan pakai posisi HP
   function cekBeda() {
     const l = lokasiSekarang(), inp = $("lpSta") || $("lpSta1"), el = $("lpBeda"); if (!el || !inp) return;
-    const v = parseFloat(String(inp.value).replace(",", "."));
-    const beda = l?.sumber === "gps" && l.sta != null && isFinite(v) && Math.abs(v - l.sta) >= 0.2;
+    const v = bacaSta(inp.value); cekMirip(v);
+    const beda = l?.sumber === "gps" && l.sta != null && v != null && Math.abs(v - l.sta) >= 0.2;
     el.hidden = !beda;
     if (beda) el.innerHTML = `Laporan dicatat di <b>STA ${fmtSta(v)}</b>, bukan di posisi HP. <button type="button" id="lpPakaiHp">Pakai STA ${fmtSta(l.sta)}</button>`;
+  }
+
+  // sudah ada temuan di tempat yang sama: tawarkan memperbarui itu saja, supaya tidak dobel
+  function cekMirip(v) {
+    const el = $("lpMirip"); if (!el || !st) return;
+    const A = window.ALR_alur, t = v != null && !st.trigger && A ? A.titik(A.temuan().filter((x) => !x.trig && !x.menyusul)).find((g) => v >= g.dari - 0.11 && v <= g.sampai + 0.11) : null;
+    el.hidden = !t; if (!t) return;
+    el.innerHTML = `<p>Sudah ada temuan di <b>${esc(t.lokasi)}</b>: ${esc(t.kendala.join(", ").toLowerCase() || "jalan rusak")}.</p><button type="button" data-buka-titik="${t.nomor[0]}">Perbarui temuan itu saja</button>`;
   }
 
   // ---------- potongan form ----------
@@ -106,19 +116,29 @@
     const saya = (window.ALR_PENGGUNA || []).find((p) => (p.id || p.nama) === simpan.get("alr_saya", ""));
     const nama = simpan.get("alr_lapor_nama", "") || saya?.nama || "";
     const daftar = (window.ALR_PENGGUNA || []).map((p) => `<option value="${esc(p.nama)}">`).join("");
-    return bag("Siapa yang lapor", `<input id="lpNama" class="lp-input" list="lpNamaList" placeholder="Nama kamu" value="${esc(nama)}" autocomplete="name"><datalist id="lpNamaList">${daftar}</datalist>
-      ${timList ? `<div class="lp-sub">Tim</div>${pilih("tim", timList, { nilai: [timList.includes(timAwal) ? timAwal : "Lainnya"] })}<input id="lpTimLain" class="lp-input lp-lain" placeholder="Tulis nama tim" value="${esc(timList.includes(timAwal) || !timAwal ? "" : timAwal)}" hidden>` : ""}`);
+    const isi = `<input id="lpNama" class="lp-input" list="lpNamaList" placeholder="Nama kamu" value="${esc(nama)}" autocomplete="name"><datalist id="lpNamaList">${daftar}</datalist>
+      ${timList ? `<div class="lp-sub">Tim</div>${pilih("tim", timList, { nilai: [timList.includes(timAwal) ? timAwal : "Lainnya"] })}<input id="lpTimLain" class="lp-input lp-lain" placeholder="Tulis nama tim" value="${esc(timList.includes(timAwal) || !timAwal ? "" : timAwal)}" hidden>` : ""}`;
+    // nama sudah tersimpan di HP ini: cukup satu baris, buka hanya kalau mau ganti
+    if (nama) return `<details class="lp-bag lp-siapa"><summary><span>Dilaporkan oleh <b>${esc(nama)}</b>${timAwal ? `, ${esc(timAwal)}` : ""}</span><em>Ganti</em></summary>${isi}</details>`;
+    return bag("Siapa yang lapor", isi);
   }
   const lokasi = (dua) => bag("Lokasi", `<div class="lp-lokasi" id="lpLok"></div>
     ${dua ? `<div class="lp-dua"><label>Dari STA<input id="lpSta1" class="lp-input" inputmode="decimal" placeholder="16.0"></label><label>Sampai STA<input id="lpSta2" class="lp-input" inputmode="decimal" placeholder="16.8"></label></div>`
       : `<label class="lp-kecil-l">STA lokasi kejadian (km, boleh diubah)<input id="lpSta" class="lp-input" inputmode="decimal" placeholder="contoh 16.5"></label>`}<p class="lp-beda" id="lpBeda" hidden></p>`);
+  const lokasiPanjang = () => bag("Di mana", `<div class="lp-lokasi" id="lpLok"></div>
+    <div class="lp-dua"><label>Mulai STA<input id="lpSta" class="lp-input" inputmode="decimal" placeholder="contoh 2.2"></label><label>Sampai STA (kalau panjang)<input id="lpSta2" class="lp-input" inputmode="decimal" placeholder="contoh 2.8"></label></div>
+    <p class="lp-beda" id="lpBeda" hidden></p><div class="lp-mirip" id="lpMirip" hidden></div>`);
   const catatan = (ph) => bag("Catatan", `<textarea id="lpCatatan" class="lp-input" rows="3" placeholder="${esc(ph)}"></textarea>`);
 
   function formHtml(j) {
-    const timAwal = simpan.get("alr_lapor_tim_" + j, null);
-    if (j === "inspeksi") return siapa(TIM_INSPEKSI, timAwal || "CH GPE") + lokasi() +
-      bag("Kendala di jalan", pilih("kendala", KENDALA, { multi: true }) + `<div class="lp-sub">Seberapa parah</div>` + pilih("tingkat", TINGKAT, { nilai: ["Sedang"] })) +
-      bag("Foto bukti", slotFoto("umum", "Foto kondisi jalan", 4, true)) + catatan("contoh: licin sepanjang 50 m habis hujan, 2 DT selip") + opsiTrigger() +
+    const timAwal = simpan.get("alr_lapor_tim_" + j, null) || simpan.get("alr_lapor_tim_inspeksi", null);
+    // urutan mengikuti kerja di lapangan: foto dulu, lalu pencet-pencet. Mengetik hanya kalau perlu.
+    if (j === "inspeksi") return siapa(TIM_INSPEKSI, timAwal || "CH GPE") +
+      bag("Foto jalannya", slotFoto("umum", "Foto dari dekat dan dari jauh", 4, true)) + lokasiPanjang() +
+      bag("Apa masalahnya", pilih("kendala", KENDALA, { multi: true }) + `<div class="lp-sub">Seberapa parah</div>` + pilih("tingkat", TINGKAT, { nilai: ["Sedang"] })) +
+      bag("Butuh material?", pilih("butuh", ["Tidak", ...Object.keys(BARANG).filter((b) => !["Solar", "Oli / pelumas"].includes(b))], { nilai: ["Tidak"] }) +
+        `<div id="lpButuhWrap" hidden><input id="lpButuhLain" class="lp-input" placeholder="Nama material" hidden><div class="lp-dua"><label>Kira-kira berapa<input id="lpButuhJml" class="lp-input lp-besar" inputmode="decimal" placeholder="0"></label><label>Satuan<select id="lpButuhSat" class="lp-input">${SATUAN.map((s) => `<option${s === "rit" ? " selected" : ""}>${s}</option>`).join("")}</select></label></div></div>`) +
+      catatan("Boleh kosong. Contoh: 2 DT selip di sini tadi pagi") + opsiTrigger() +
       `<label class="lp-cek" id="lpTutupWrap" hidden><input type="checkbox" id="lpTutup"> Tutup trigger ini, jalan ternyata normal</label>`;
     if (j === "lainnya") return siapa(TIM_INSPEKSI, timAwal || "CH GPE") + lokasi() +
       bag("Apa yang terjadi", pilih("kategori", KATEGORI_LAIN, { multi: true }) + `<div class="lp-sub">Seberapa parah</div>` + pilih("tingkat", TINGKAT, { nilai: ["Sedang"] })) +
@@ -126,10 +146,10 @@
     if (j === "logistik") {
       const minta = LAP.filter((i) => i.state === "open" && i._d?.jenis === "logistik" && i._d.status === "Permintaan");
       return bag("Jenis laporan", pilih("status", STATUS_LOG, { nilai: ["Permintaan"] }) +
-          `<p class="lp-ket" data-untuk="Permintaan">Minta barang ke Logistik.</p><p class="lp-ket" data-untuk="Dikirim" hidden>Barang sudah jalan dari gudang.</p><p class="lp-ket" data-untuk="Diterima" hidden>Barang sudah sampai di lokasi. Permintaannya otomatis ditutup.</p>`) +
+          `<p class="lp-ket" data-untuk="Permintaan">Barang yang dibutuhkan di jalan.</p><p class="lp-ket" data-untuk="Dikirim" hidden>Barang sudah jalan dari gudang.</p><p class="lp-ket" data-untuk="Diterima" hidden>Barang sudah sampai di lokasi. Permintaannya otomatis ditutup.</p>`) +
         `<div data-untuk="Dikirim Diterima" hidden>${bag("Untuk permintaan yang mana", `<select id="lpMinta" class="lp-input"><option value="">Bukan dari permintaan di aplikasi</option>${minta.map((i) =>
           `<option value="${i.number}">#${i.number} ${esc(i._d.jumlah)} ${esc(i._d.satuan)} ${esc(i._d.barang)}, STA ${fmtSta(i._d.sta ?? 0)}</option>`).join("")}</select>`)}</div>` +
-        siapa(TIM_LOGISTIK, timAwal || "RM") +
+        siapa(TIM_LOGISTIK, timAwal || "CH GPE") +
         bag("Barang", pilih("barang", Object.keys(BARANG), { nilai: ["Batu krokos"] }) + `<input id="lpBarangLain" class="lp-input" placeholder="Nama barang lain" hidden>
           <div class="lp-dua"><label>Jumlah<input id="lpJumlah" class="lp-input lp-besar" inputmode="decimal" placeholder="0"></label><label>Satuan<select id="lpSatuan" class="lp-input">${SATUAN.map((s) => `<option${s === "m³" ? " selected" : ""}>${s}</option>`).join("")}</select></label></div>`) +
         lokasi() +
@@ -137,7 +157,7 @@
         `<div data-untuk="Dikirim Diterima" hidden>${bag("Pengantar", `<input id="lpUnit" class="lp-input" placeholder="contoh: DT 07, sopir Andi, no. surat jalan">`)}</div>` +
         bag("Foto", slotFoto("umum", "Foto barang / surat jalan", 3, false)) + catatan("contoh: untuk timbun lubang KM 14, 4 rit") + opsiTrigger();
     }
-    return siapa(null) + `<input type="hidden" id="lpOperatorTim" value="RM">` +
+    return siapa(TIM_INSPEKSI, timAwal || "CH GPE") +
       bag("Operator", `<input id="lpOperator" class="lp-input" placeholder="Nama operator, contoh: Joko (grader)">`) + lokasi(true) +
       bag("Kegiatan", pilih("kegiatan", KEGIATAN, { multi: true }) + `<input id="lpKegLain" class="lp-input lp-lain" placeholder="Tulis kegiatan lain" hidden>`) +
       bag("Alat yang dipakai", pilih("alat", ALAT, { multi: true }) + `<div id="lpAlatNo" class="lp-alat-no"></div>`) +
@@ -146,7 +166,7 @@
         `<input id="lpBarangLain" class="lp-input" placeholder="Nama material lain" hidden>
         <div class="lp-dua" id="lpJumlahWrap" hidden><label>Jumlah<input id="lpJumlah" class="lp-input lp-besar" inputmode="decimal" placeholder="0"></label><label>Satuan<select id="lpSatuan" class="lp-input">${SATUAN.map((s) => `<option${s === "m³" ? " selected" : ""}>${s}</option>`).join("")}</select></label></div>`) +
       bag("Foto sebelum dan sesudah", slotFoto("sebelum", "Sebelum dikerjakan", 2, false) + slotFoto("sesudah", "Sesudah dikerjakan", 2, true)) +
-      bag("Status pekerjaan", pilih("status", STATUS_RM, { nilai: ["Selesai"] }) + `<p class="lp-ket" data-untuk="Selesai">Setelah dikirim, tim inspeksi mengecek dan memvalidasi. Temuan ditutup setelah divalidasi.</p>`) +
+      bag("Status pekerjaan", pilih("status", STATUS_RM, { nilai: ["Selesai"] }) + `<p class="lp-ket" data-untuk="Selesai">Temuan yang dipilih di bawah langsung ditutup.</p>`) +
       catatan("contoh: grading 800 m, timbun 3 lubang, besok lanjut drainase") + opsiTrigger();
   }
 
@@ -159,8 +179,8 @@
     $("laporGb").innerHTML = window.ALR_ikon3d?.(c.ikon) || ""; $("laporGb").className = "lyr-gb gb3d";
     const f = $("laporForm");
     f.innerHTML = `<div class="lp-hero lp-${jenis}"><span>${window.ALR_ikon3d?.(c.ikon) || ""}</span><div><b>${c.nama}</b><em class="lp-no">No. laporan ${st.no}</em><small>${
-      { inspeksi: "Cek jalan rusak, licin, atau unit tertahan. Foto langsung dari kamera, jam dan lokasi tercatat otomatis.",
-        logistik: "Minta, kirim, dan terima material atau solar untuk jalan.", lainnya: "Hujan, banjir, insiden, atau unit mogok. Foto langsung dari kamera, jam dan lokasi tercatat otomatis.", rm: "Catat pekerjaan perbaikan jalan hari ini, dengan foto sebelum dan sesudah." }[jenis]}</small></div></div>
+      { inspeksi: "Foto, pencet masalahnya, kirim. Jam dan lokasi tercatat sendiri.",
+        logistik: "Catat material atau solar yang diminta, dikirim, dan diterima.", lainnya: "Hujan, banjir, insiden, atau unit mogok. Foto langsung dari kamera, jam dan lokasi tercatat otomatis.", rm: "Catat alat, HM, dan hasil perbaikan jalan, dengan foto sebelum dan sesudah." }[jenis]}</small></div></div>
       <div class="lp-salah" id="lpSalah" hidden></div>${formHtml(jenis)}
       <button type="submit" class="lp-kirim" id="lpKirim"><svg class="ik"><use href="#i-kirim"/></svg>Kirim laporan</button>
       <p class="lp-catat">Foto otomatis diberi cap tanggal, jam, lokasi GPS, STA, dan nama pelapor.</p>`;
@@ -207,6 +227,8 @@
     const b = nilai("barang")[0];
     if ($("lpBarangLain")) $("lpBarangLain").hidden = b !== "Lainnya";
     if ($("lpJumlahWrap")) $("lpJumlahWrap").hidden = !b || b === "Tidak pakai";
+    const bt = nilai("butuh")[0];
+    if ($("lpButuhWrap")) { $("lpButuhWrap").hidden = !bt || bt === "Tidak"; $("lpButuhLain").hidden = bt !== "Lainnya"; }
     if ($("lpTimLain")) $("lpTimLain").hidden = nilai("tim")[0] !== "Lainnya";
     if ($("lpKegLain")) $("lpKegLain").hidden = !nilai("kegiatan").includes("Lainnya");
     const an = $("lpAlatNo");
@@ -261,16 +283,16 @@
   function bacaGambar(file) {
     return new Promise((ok, gagal) => { const u = URL.createObjectURL(file), im = new Image(); im.onload = () => ok({ im, u }); im.onerror = gagal; im.src = u; });
   }
-  async function stempel(file, ket) {
+  async function stempel(file, ket, luar) {     // luar = { kepala, nama, tim }: dipakai kartu temuan, tanpa form
     const { im, u } = await bacaGambar(file);
     const sk = Math.min(1, 1280 / Math.max(im.naturalWidth, im.naturalHeight));   // cukup tajam untuk bukti, ringan untuk sinyal lemah
     const W = Math.round(im.naturalWidth * sk), H = Math.round(im.naturalHeight * sk);
     const c = document.createElement("canvas"); c.width = W; c.height = H;
     const g = c.getContext("2d"); g.drawImage(im, 0, 0, W, H); URL.revokeObjectURL(u);
-    const waktu = Date.now(), l = lokasiSekarang();
-    const nama = ($("lpNama")?.value || "").trim(), tim = nilai("tim")[0] || (st.jenis === "rm" ? "RM" : "");
+    const waktu = Date.now(), l = luar ? lokasiGps() || { sta: luar.sta, ...(([lat, lon]) => ({ lat, lon }))(window.ALR_posisiSta?.(luar.sta) || []), sumber: "peta" } : lokasiSekarang();
+    const nama = luar ? luar.nama : ($("lpNama")?.value || "").trim(), tim = luar ? luar.tim : nilai("tim")[0] || "";
     const baris = [
-      `ALR · ${st.no} · ${JENIS[st.jenis].nama}${ket ? " · " + ket : ""}`,
+      luar ? `ALR · ${luar.kepala}` : `ALR · ${st.no} · ${JENIS[st.jenis].nama}${ket ? " · " + ket : ""}`,
       WIB(waktu),
       l?.lat != null ? `${l.sta != null ? "STA " + fmtSta(l.sta) + " · " : ""}${l.lat.toFixed(5)}, ${l.lon.toFixed(5)}${l.sumber === "gps" ? ` (±${l.akurasi} m)` : " (lokasi peta)"}` : "Lokasi GPS tidak tersedia",
       [nama, tim].filter(Boolean).join(" · ") || "Pelapor belum diisi",
@@ -284,12 +306,16 @@
     return { url: data, b64: data.split(",")[1], waktu, lat: l?.lat ?? null, lon: l?.lon ?? null, ket };
   }
 
+  window.ALR_capFoto = (file, luar) => stempel(file, "", luar);
+  window.ALR_gps = { mulai: mulaiGps, henti: hentiGps, kini: lokasiGps };
+
   // ---------- susun laporan ----------
-  const angkaSta = (id) => { const v = parseFloat(String($(id)?.value || "").replace(",", ".")); return isFinite(v) ? v : null; };
+  const bacaSta = (t) => { t = String(t || "").trim(); const m = t.match(/^(\d{1,2})\s*\+\s*(\d{1,3})$/); if (m) return +m[1] + +m[2].padEnd(3, "0") / 1000; const v = parseFloat(t.replace(",", ".")); return isFinite(v) ? v : null; };
+  const angkaSta = (id) => bacaSta($(id)?.value);
   function susun() {
     const j = st.jenis, salah = [];
     const nama = ($("lpNama")?.value || "").trim(); if (!nama) salah.push("Isi nama pelapor.");
-    let tim = j === "rm" ? "RM" : nilai("tim")[0] || "";
+    let tim = nilai("tim")[0] || "";
     if (tim === "Lainnya") { tim = ($("lpTimLain")?.value || "").trim(); if (!tim) salah.push("Tulis nama tim."); }
     const l = lokasiSekarang();
     let trig = +($("lpTrig")?.value || 0) || null;
@@ -301,11 +327,16 @@
     const barang = () => { const b = nilai("barang")[0]; return b === "Lainnya" ? ($("lpBarangLain")?.value || "").trim() || "Barang lain" : b; };
     if (j === "inspeksi") {
       d.sta = angkaSta("lpSta") ?? l?.sta ?? null; d.kendala = nilai("kendala"); d.tingkat = nilai("tingkat")[0] || "";
-      if (!d.kendala.length) salah.push("Pilih minimal satu kendala.");
+      d.sta2 = angkaSta("lpSta2"); if (d.sta2 != null && d.sta != null && d.sta2 < d.sta) [d.sta, d.sta2] = [d.sta2, d.sta];
+      if (d.sta2 === d.sta) d.sta2 = null;
+      if (d.sta == null) salah.push("Isi STA, atau nyalakan GPS HP.");
+      const bt = nilai("butuh")[0];
+      if (bt && bt !== "Tidak") { const nm = bt === "Lainnya" ? ($("lpButuhLain")?.value || "").trim() : bt; if (!nm) salah.push("Tulis nama material yang dibutuhkan."); d.butuh = { barang: nm, jumlah: parseFloat(String($("lpButuhJml").value).replace(",", ".")) || 0, satuan: $("lpButuhSat").value }; }
+      if (!d.kendala.length) salah.push("Pilih masalahnya, minimal satu.");
       if (!st.foto.umum.length) salah.push("Ambil minimal satu foto.");
       foto = st.foto.umum;
-      judul = `[INSPEKSI] STA ${d.sta != null ? fmtSta(d.sta) : "?"}: ${d.kendala.join(", ")}`;
-      baris = [["Kendala", d.kendala.join(", ")], ["Tingkat", d.tingkat]];
+      judul = `[INSPEKSI] STA ${d.sta != null ? fmtSta(d.sta) : "?"}${d.sta2 != null ? " - " + fmtSta(d.sta2) : ""}: ${d.kendala.join(", ")}`;
+      baris = [["Panjang", d.sta2 != null ? `STA ${fmtSta(d.sta)} sampai ${fmtSta(d.sta2)}` : ""], ["Kendala", d.kendala.join(", ")], ["Tingkat", d.tingkat], ["Butuh material", d.butuh ? `${d.butuh.jumlah ? koma(d.butuh.jumlah) + " " + d.butuh.satuan + " " : ""}${d.butuh.barang}` : ""]];
       d.tutup_trigger = !!(trig && $("lpTutup")?.checked && d.kendala.includes("Jalan normal (trigger palsu)"));
     } else if (j === "lainnya") {
       d.sta = angkaSta("lpSta") ?? l?.sta ?? null; d.kategori = nilai("kategori"); d.tingkat = nilai("tingkat")[0] || "";
@@ -345,7 +376,7 @@
       judul = `[PEKERJAAN RM] ${rentang}: ${d.kegiatan.join(", ")}`;
       baris = [["Kegiatan", d.kegiatan.join(", ")], ["Alat", d.alat.map((a) => { const h = d.alat_hm.find((x) => x.alat === a); return h ? `${a} (HM ${koma(h.hm_awal)} sampai ${koma(h.hm_akhir)}, ${koma(h.jam)} jam)` : a; }).join("; ")], ["Operator", d.operator], ["Jam kerja", d.mulai || d.selesai ? `${d.mulai || "?"} sampai ${d.selesai || "?"}` : ""],
         ["Material", d.barang ? `${koma(d.jumlah)} ${d.satuan} ${d.barang}` : ""], ["Status", d.status]];
-      d.tutup_trigger = false;          // temuan ditutup tim inspeksi lewat validasi, bukan oleh RM
+      d.tutup_trigger = !!(trig && d.status === "Selesai");      // yang mengisi tim lapangan sendiri: selesai = temuan langsung ditutup
     }
     d.foto_ket = foto.map((f) => f.ket || "");
     const lokTeks = d.lat != null ? `${d.sta != null ? "STA " + fmtSta(d.sta) + ", " : ""}koordinat ${d.lat}, ${d.lon}${d.akurasi ? ` (GPS HP ±${d.akurasi} m)` : " (lokasi dari peta)"}` : d.sta != null ? `STA ${fmtSta(d.sta)}` : "-";
@@ -358,11 +389,11 @@
     if (j === "logistik" && d.permintaan) paket.komentar.push({ nomor: d.permintaan, isi, tutup: d.status === "Diterima" });
     else paket.baru = { label: JENIS[j].label, judul: judul.slice(0, 200), isi };
     if (trig) {
-      const ringkas = { inspeksi: `Sudah dicek ${nama} (${tim})`, lainnya: `Dilaporkan ${nama} (${tim}): ${(d.kategori || []).join(", ")}`, logistik: `${d.status} material: ${koma(d.jumlah)} ${d.satuan} ${d.barang}`, rm: `Dikerjakan RM: ${(d.kegiatan || []).join(", ")}, status ${d.status}` }[j];
+      const ringkas = { inspeksi: `Sudah dicek ${nama} (${tim})`, lainnya: `Dilaporkan ${nama} (${tim}): ${(d.kategori || []).join(", ")}`, logistik: `${d.status} material: ${koma(d.jumlah)} ${d.satuan} ${d.barang}`, rm: `Dikerjakan: ${(d.kegiatan || []).join(", ")}, status ${d.status}` }[j];
       paket.komentar.push({ nomor: trig, isi: `<!-- alr ${JSON.stringify({ v: 1, jenis: j, status: d.status || "", tahap: true, pelapor: nama, tim, waktu: d.waktu, laporan: paket.baru ? "{{NOMOR}}" : d.permintaan }).replace(/--/g, "\\u002d\\u002d")} -->\n**${ringkas}.** Laporan lengkap: #{{NOMOR}}\n\n{{FOTO}}`, tutup: !!d.tutup_trigger });
     }
     // tahap alur temuan yang langsung ditampilkan di HP ini (sebelum tercatat di tiket)
-    const alur = !trig ? null : j === "inspeksi" ? "rm" : j === "rm" ? (d.status === "Selesai" ? "validasi" : "kerja") : j === "logistik" ? { Permintaan: "minta", Dikirim: "dikirim", Diterima: "diterima" }[d.status] : null;
+    const alur = !trig ? null : j === "inspeksi" ? "rm" : j === "rm" ? (d.status === "Selesai" ? "valid" : "kerja") : j === "logistik" ? { Permintaan: "minta", Dikirim: "dikirim", Diterima: "diterima" }[d.status] : null;
     return { salah, paket, judul, nama, tim, no: st.no, trig, alur, permintaan: j === "logistik" ? d.permintaan : null, status: d.status };
   }
 
@@ -405,31 +436,44 @@
   async function kirimPaket(p) {
     if (!navigator.onLine) throw new Error("offline");
     const cfg = await muatCfg();
+    // Supabase dulu (kecil, 1-2 detik): HP lain langsung lihat tahap barunya. Foto + tiket GitHub menyusul lewat relay.
+    await Promise.race([keDatabase(p, null), new Promise((ok) => setTimeout(ok, 8000))]);
+    setTimeout(() => window.ALR_alur?.segarDb?.(), 300);
     let hasil;
     if (window.ALR_adaToken?.()) { try { hasil = await lewatToken(p); } catch (e) { if (!cfg.relay) throw e; } }
     if (hasil === undefined && cfg.relay) hasil = await lewatRelay(cfg.relay, p);
     if (hasil === undefined) throw new Error("belum-ada-jalur");
-    keDatabase(p, hasil); // salinan ke Supabase; "antre" juga berarti relay sudah terima
     return hasil;
   }
   // Tahap 1 Supabase: salin laporan ke tabel "laporan". Gagal di sini tidak membatalkan laporan.
   function keDatabase(p, nomor) {
-    if (!window.ALR_db) return;
+    if (!window.ALR_db) return Promise.resolve();
     try {
       const sumber = p.baru?.isi || p.komentar?.[0]?.isi || "";
       const m = sumber.match(/<!-- alr (.*?) -->/s); if (!m) return;
       const d = JSON.parse(m[1]);
-      if (d.jenis === "keputusan" || d.jenis === "validasi") return;            // keputusan atasan hanya komentar di tiket, bukan laporan baru
-      const jenis = ["inspeksi", "logistik", "rm", "lainnya"].includes(d.jenis) ? d.jenis : { "laporan-jalan": "inspeksi", logistik: "logistik", "pekerjaan-rm": "rm" }[p.baru?.label] || (p.baru ? "lainnya" : "logistik");
+      if (d.jenis === "keputusan") return Promise.resolve();            // keputusan atasan hanya komentar di tiket, bukan laporan baru
       const angka = (v) => (v == null || v === "" || isNaN(+v) ? null : +v);
-      window.ALR_db.aktif().then((ok) => ok && window.ALR_db.simpanLaporan({
+      // validasi tim inspeksi: dicatat sebagai baris tahap (data.jenis "validasi"), tidak tampil sebagai laporan baru
+      if (d.jenis === "validasi") return window.ALR_db.aktif().then((ok) => ok && window.ALR_db.simpanLaporan({
+        rid: p.rid || null, jenis: "lainnya", judul: `[VALIDASI] ${d.hasil === "valid" ? "Sudah beres" : "Belum beres"} #${d.temuan || "?"}`,
+        pelapor: (d.oleh || "").slice(0, 80) || null, tim: (d.tim || "").slice(0, 60) || null, status: d.hasil === "valid" ? "Valid" : "Belum beres",
+        trigger_no: angka(d.temuan), sumber: "aplikasi", waktu: d.waktu || new Date().toISOString(), data: d,
+      })).catch((e) => console.warn("ALR db:", e.message));
+      if (d.jenis === "update") return window.ALR_db.aktif().then((ok) => ok && window.ALR_db.simpanLaporan({
+        rid: p.rid || null, jenis: "lainnya", judul: `[UPDATE] ${d.status} #${(d.nomor || []).join(", #")}`.slice(0, 200),
+        pelapor: (d.oleh || "").slice(0, 80) || null, tim: (d.tim || "").slice(0, 60) || null, status: d.status,
+        trigger_no: angka(d.temuan), sumber: "aplikasi", waktu: d.waktu, data: d,
+      })).catch((e) => console.warn("ALR db:", e.message));
+      const jenis = ["inspeksi", "logistik", "rm", "lainnya"].includes(d.jenis) ? d.jenis : { "laporan-jalan": "inspeksi", logistik: "logistik", "pekerjaan-rm": "rm" }[p.baru?.label] || (p.baru ? "lainnya" : "logistik");
+      return window.ALR_db.aktif().then((ok) => ok && window.ALR_db.simpanLaporan({
         rid: p.rid || null, jenis, judul: (p.baru?.judul || `[LOGISTIK] Update permintaan #${d.permintaan || "?"}`).slice(0, 200),
         pelapor: (d.pelapor || d.nama || "").slice(0, 80) || null, tim: (d.tim || "").slice(0, 60) || null,
         sta: angka(d.sta), lat: angka(d.lat), lon: angka(d.lon), status: d.status || null,
         trigger_no: angka(d.trigger), tiket_no: typeof nomor === "number" ? nomor : angka(d.permintaan),
         sumber: "aplikasi", waktu: d.waktu ? new Date(d.waktu).toISOString() : new Date().toISOString(), data: d,
       })).catch((e) => console.warn("ALR db:", e.message));
-    } catch (e) { console.warn("ALR db:", e.message); }
+    } catch (e) { console.warn("ALR db:", e.message); return Promise.resolve(); }
   }
 
   // ---------- antrean di HP (kalau belum terkirim) ----------
@@ -456,7 +500,7 @@
     tampilAntre(); window.dispatchEvent(new CustomEvent("alr:lapor-saya"));
     return aman;
   }
-  window.ALR_antre = (paket, judul) => { antre(paket, judul).then(() => setTimeout(() => kirimAntre(true), 1500)); return true; };
+  window.ALR_antre = async (paket, judul) => { const aman = await antre(paket, judul); setTimeout(() => kirimAntre(true), 300); return aman; };
   const ambilPaket = async (x) => x.paket || DI_INGATAN.get(x.rid) || await gudang.get(x.rid).catch(() => null);
   const buang = (rid) => { simpan.set(ANTRE, simpan.get(ANTRE, []).filter((x) => x.rid !== rid)); DI_INGATAN.delete(rid); gudang.del(rid).catch(() => {}); };
   // riwayat laporan dari HP ini (bukti untuk pelapor: nomor laporan + jam + status)
@@ -533,7 +577,7 @@
     const kirim = navigator.onLine ? kirimSatu(paket.rid) : Promise.resolve(false);
     const hasil = await Promise.race([kirim, new Promise((ok) => setTimeout(() => ok("lama"), 20000))]);
     if (hasil === true) {
-      selesai(true, `Laporan terkirim · ${noLap}`, "Muncul di Laporan lapangan dan Kotak masuk dalam 1 sampai 3 menit.", judul, foto);
+      selesai(true, `Laporan terkirim · ${noLap}`, "Sudah masuk ke Laporan Jalan. Fotonya menyusul 1 sampai 3 menit.", judul, foto);
       window.ALR_umumkan?.("ALR, laporan terkirim");
       setTimeout(() => window.ALR_muatTiket?.(), 4000);
       setTimeout(() => window.ALR_cekLonceng?.(), 3000);       // masuk lonceng / Kotak masuk sekarang, tidak menunggu jadi tiket
@@ -551,12 +595,12 @@
       <h3>${esc(judul)}</h3><p>${esc(isi)}</p>
       ${foto.length ? `<div class="lp-thumbs">${foto.map((f) => `<div class="lp-th"><img src="${f.url}" alt=""></div>`).join("")}</div>` : ""}
       <div class="lp-tombol">${!ok || navigator.share ? `<button type="button" id="lpBagi" class="lp-abu"><svg class="ik"><use href="#i-kirim"/></svg>Bagikan ke WhatsApp</button>` : ""}
-      <button type="button" id="lpKeLap" class="lp-biru">Lihat laporan lapangan</button><button type="button" id="lpLagi" class="lp-abu">Buat laporan lagi</button></div></div>`;
+      <button type="button" id="lpLagi" class="lp-biru">Lapor titik berikutnya</button><button type="button" id="lpKeLap" class="lp-abu">Lihat Laporan Jalan</button></div></div>`;
     $("lpBagi") && ($("lpBagi").onclick = () => bagikan(teks, foto));
-    $("lpKeLap").onclick = () => { klik(); window.ALR_buka("laporan"); };
-    const j = st.jenis, o = { trigger: st.trigger, sta: st.sta, ll: st.ll };
-    $("lpLagi").onclick = () => window.ALR_lapor(j, o);
-    hentiGps();
+    $("lpKeLap").onclick = () => { klik(); window.ALR_buka("rekap"); };
+    const j = st.jenis;
+    $("lpLagi").onclick = () => window.ALR_lapor(j);          // titik berikutnya: lokasi dibaca ulang dari GPS
+    hentiGps(); $("lyr-lapor")?.scrollTo?.(0, 0);
   }
 
   // ---------- tombol "lapor" di mana saja (kartu trigger, peta, pop-up KM, beranda) ----------
@@ -569,7 +613,7 @@
   // ---------- daftar laporan lapangan & trigger di aplikasi ----------
   const IKON_J = { inspeksi: "inspeksi", logistik: "logistik", rm: "rm", lainnya: "hujan" };
   // keputusan atasan terakhir (Setujui / Tugaskan RM / Logistik / Tutup) di tiket ini
-  const AKSI_KEP = { setujui: "Disetujui", rm: "Ditugaskan ke RM", logistik: "Diteruskan ke Logistik", tutup: "Ditutup" };
+  const AKSI_KEP = { setujui: "Disetujui", utama: "Diminta dikerjakan dulu", rm: "Ditugaskan ke RM", logistik: "Diteruskan ke Logistik", tutup: "Ditutup" };
   const kepTerakhir = (i) => bacaData(i._teks || i.body).filter((x) => x.jenis === "keputusan").pop() || null;
   const barisKep = (i) => { const k = kepTerakhir(i); return k ? `<p class="lp-k-kep"><svg class="ik"><use href="#i-cek"/></svg>${esc(AKSI_KEP[k.aksi] || k.aksi)} oleh ${esc(k.oleh)}, ${WIB(k.waktu)}</p>` : ""; };
   window.ALR_kepTerakhir = kepTerakhir; window.ALR_bacaData = bacaData;
@@ -672,7 +716,7 @@
     const el = document.createElement("div"); el.className = "rekap";
     const hit = (j) => daftar.filter((i) => jenisDari(i) === j).length;
     el.innerHTML = `<div class="rk-atas"><img src="ikon/icon-192.png" alt=""><div><b>Rekap Laporan Lapangan ALR</b><span>${esc(teksPeriode())} · ${SARING === "semua" ? "Semua jenis" : esc(JENIS[SARING].nama)}</span></div></div>
-      <div class="rk-angka"><div><b>${daftar.length}</b>laporan</div><div><b>${hit("inspeksi")}</b>inspeksi</div><div><b>${hit("logistik")}</b>logistik</div><div><b>${hit("rm")}</b>pekerjaan RM</div></div>
+      <div class="rk-angka"><div><b>${daftar.length}</b>laporan</div><div><b>${hit("inspeksi")}</b>inspeksi</div><div><b>${hit("logistik")}</b>material</div><div><b>${hit("rm")}</b>perbaikan</div></div>
       <table><thead><tr><th>Foto</th><th>Waktu</th><th>Jenis</th><th>STA</th><th>Isi</th><th>Pelapor</th><th>Status</th></tr></thead><tbody>${daftar.map((i) => { const b = baris(i);
         return `<tr><td>${i._gambar[0] ? `<img src="${esc(i._gambar[0])}" crossorigin="anonymous" alt="">` : ""}</td><td>${b.Tanggal}<br>${b["Jam (WIB)"]}</td><td>${esc(b.Jenis)}</td><td>${esc(b.STA)}</td>
           <td>${esc([b["Kendala / kegiatan"], b["Barang / material"] && b.Jenis !== "Logistik" ? "Material: " + b["Jumlah"] + " " + b.Satuan + " " + b["Barang / material"] : b.Jenis === "Logistik" ? b.Jumlah + " " + b.Satuan : "", b.Alat && "Alat: " + b.Alat, b.Catatan].filter(Boolean).join(". "))}</td>
@@ -739,7 +783,7 @@
       ${alasan ? `<div class="baris">${esc(alasan)}</div>` : ""}${unit ? `<div class="baris"><svg class="ik"><use href="#i-truk"/></svg> ${esc(unit)}</div>` : ""}
       ${barisKep(i)}<ol class="lp-tahap">${TAHAP.map(([k, t]) => `<li class="${ada.has(k) ? "ok" : ""}"><i></i>${t}</li>`).join("")}</ol>
       ${i._gambar.length ? `<div class="lp-thumbs">${i._gambar.slice(0, 4).map((u) => `<button type="button" class="lp-th" data-lihat-foto="${esc(u)}"><img src="${esc(u)}" loading="lazy" alt="" onerror="this.parentNode.remove()"></button>`).join("")}</div>` : ""}
-      ${i.state === "open" ? `<div class="lp-trig-aksi">${btn("inspeksi", "Lapor cek")}${btn("logistik", "Minta material")}${btn("rm", "Lapor kerja")}</div>` : ""}</div></div>`;
+      ${i.state === "open" ? `<div class="lp-trig-aksi">${btn("inspeksi", "Lapor cek")}${btn("logistik", "Material")}${btn("rm", "Perbaikan")}</div>` : ""}</div></div>`;
   }
   window.addEventListener("alr:tiket", (e) => {
     TRIG = e.detail.trig || []; LAP = e.detail.lap || [];

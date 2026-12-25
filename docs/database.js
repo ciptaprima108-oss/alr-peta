@@ -11,7 +11,7 @@
     status: "Status", barang: "Barang", jumlah: "Jumlah", satuan: "Satuan", kapan: "Dibutuhkan", pengantar: "Pengantar", permintaan: "Untuk permintaan",
     kegiatan: "Kegiatan", alat: "Alat", operator: "Operator", mulai: "Jam mulai", selesai: "Jam selesai", catatan: "Catatan", trigger: "Trigger jalan merah",
     akurasi: "Akurasi GPS (m)", tutup_trigger: "Trigger ditutup" };
-  const LEWATI = new Set(["v", "rid", "jenis", "lat", "lon", "lokasi_dari", "foto_ket"]);
+  const LEWATI = new Set(["butuh", "v", "rid", "jenis", "lat", "lon", "lokasi_dari", "foto_ket"]);
   const st = { data: [], jenis: "semua", periode: "7", cari: "", buka: null, muat: false, salah: "", tindak: false, mode: "kartu", urut: "waktu", turun: true };
   try { st.mode = localStorage.getItem("alr_db_mode") || "kartu"; } catch {}
   const WARNA_STATUS = { Permintaan: "#D27A00", Dikirim: "#1565C0", Diterima: "#1E8E3E", Selesai: "#1E8E3E", "Lanjut besok": "#C2410C" };
@@ -32,7 +32,7 @@
       // ambil 2x rentang supaya bisa dibandingkan dengan rentang sebelumnya (kemarin / minggu lalu)
       const lebar = st.periode === "semua" ? 0 : +st.periode === 1 ? jamHariIni() : +st.periode * 864e5;
       const batas = Date.now() - lebar, sejak = lebar ? `&waktu=gte.${new Date(batas - (+st.periode === 1 ? 864e5 : lebar)).toISOString()}` : "";
-      const semua = await window.ALR_db.minta(`laporan?select=*&order=waktu.desc&limit=4000${sejak}`) || [];
+      const semua = ((await window.ALR_db.minta(`laporan?select=*&order=waktu.desc&limit=4000${sejak}`)) || []).filter((x) => !["validasi", "update"].includes(x.data?.jenis));   // baris validasi = catatan tahap, bukan laporan
       st.data = lebar ? semua.filter((r) => new Date(r.waktu) >= batas) : semua;
       st.lalu = lebar ? semua.length - st.data.length : null;
     } catch (e) { st.salah = /belum-diatur/.test(e.message) ? "Database belum disambungkan oleh admin." : !navigator.onLine ? "Tidak ada sinyal. Coba lagi saat ada sinyal." : "Database belum bisa dihubungi. Coba muat ulang."; }

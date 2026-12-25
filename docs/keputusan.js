@@ -1,6 +1,6 @@
 // Layar Keputusan untuk atasan (Owner, PJO, kepala divisi): tidak perlu mengetik apa-apa.
-// Daftar trigger jalan merah dan laporan lapangan yang masih buka, masing-masing dengan 4 tombol besar:
-// Setujui / Tugaskan RM / Logistik / Tutup. Keputusan dikirim sebagai komentar ke tiket (lewat jalur kirim lapor.js)
+// Daftar trigger jalan merah dan laporan lapangan yang masih buka, masing-masing dengan 3 tombol besar:
+// Setujui / Kerjakan dulu / Tutup. Keputusan dikirim sebagai komentar ke tiket (lewat jalur kirim lapor.js)
 // dengan data <!-- alr {"jenis":"keputusan", ...} --> supaya muncul juga di Laporan lapangan dan Trigger.
 (function () {
   const $ = (id) => document.getElementById(id);
@@ -13,10 +13,10 @@
   const WIB = (d) => new Date(d).toLocaleString("id-ID", { timeZone: "Asia/Jakarta", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).replace(/\./g, ":") + " WIB";
   const AKSI = {
     setujui: { t: "Setujui", lengkap: "Disetujui", ik: "✔", w: "#1F8A4C" },
-    rm: { t: "Tugaskan RM", lengkap: "Ditugaskan ke RM", ik: "🛠️", w: "#1556C7" },
-    logistik: { t: "Logistik", lengkap: "Diteruskan ke Logistik", ik: "📦", w: "#E08A00" },
+    utama: { t: "Kerjakan dulu", lengkap: "Diminta dikerjakan dulu", ik: "⭐", w: "#D62828" },
     tutup: { t: "Tutup", lengkap: "Ditutup", ik: "🔒", w: "#5A6A85" },
   };
+  const AKSI_LAMA = { rm: "Ditugaskan ke RM", logistik: "Diteruskan ke Logistik" };     // keputusan sebelum 25 Des 2026
   const NAMA_J = { inspeksi: "Jalan rusak", logistik: "Minta material", rm: "Pekerjaan RM", lainnya: "Hujan / lainnya" };
   const PROSES = "alr_kep_proses";           // keputusan yang baru dikirim dari HP ini (belum muncul di tiket)
   let TRIG = [], LAP = [], SARING = "perlu";
@@ -56,7 +56,7 @@
           <b>${esc(b.judul)}</b><p>${esc(b.sub)}</p>
           <small>${b.jenis === "trigger" ? `Trigger #${i.number}` : `${esc(d.pelapor || "")}${d.tim ? " (" + esc(d.tim) + ")" : ""}`} · ${WIB(b.waktu)}${d.no ? ` · ${esc(d.no)}` : ""}</small></div></div>
       ${ta ? `<p class="kp-alur t-${ta.w}">Tahap: <b>${esc(ta.t)}</b></p>` : ""}
-      ${k ? `<p class="kp-sudah">${AKSI[k.aksi]?.ik || "✔"} <b>${esc(AKSI[k.aksi]?.lengkap || k.aksi)}</b> oleh ${esc(k.oleh)}, ${WIB(k.waktu)}${k.proses ? " · sedang diproses" : ""}</p>` : ""}
+      ${k ? `<p class="kp-sudah">${AKSI[k.aksi]?.ik || "✔"} <b>${esc(AKSI[k.aksi]?.lengkap || AKSI_LAMA[k.aksi] || k.aksi)}</b> oleh ${esc(k.oleh)}, ${WIB(k.waktu)}${k.proses ? " · sedang diproses" : ""}</p>` : ""}
       <div class="kp-aksi">${tombol}</div></article>`;
   }
 

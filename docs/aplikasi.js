@@ -59,8 +59,9 @@
     const t = document.createElement("div"); t.className = "toast";
     t.innerHTML = `<img src="ikon/icon-192.png" alt=""><div><small>ALR · sekarang</small><b>${esc(judul)}</b>${isi ? `<span>${esc(isi)}</span>` : ""}</div>`;
     if (aksi) { t.style.cursor = "pointer"; t.onclick = () => { aksi(); t.remove(); }; }
-    wadahToast.appendChild(t); requestAnimationFrame(() => t.classList.add("masuk"));
-    setTimeout(() => { t.classList.remove("masuk"); setTimeout(() => t.remove(), 400); }, 5200);
+    wadahToast.appendChild(t); requestAnimationFrame(() => t.classList.add("tampil"));
+    setTimeout(() => { t.classList.remove("tampil");   // jangan "masuk": kelas itu milik layar login (satu layar penuh)
+      setTimeout(() => t.remove(), 400); }, 5200);
   }
   window.ALR_toast = toast; window.ALR_klik = klik; window.ALR_umumkan = umumkan;
   // iPhone: suara baru boleh bunyi setelah ketukan pertama, jadi "buka kunci" suara di ketukan pertama
@@ -75,6 +76,11 @@
   const filter = document.querySelector("#filterSimpan .filter");
   let aktif = null;
   function buka(nama, dariRiwayat = false) {
+    if (nama === "tugas") {           // dari Kotak masuk: kembali ke Beranda, tunjukkan kartu Tugas saya
+      if (aktif) history.state?.lyr ? history.back() : tutup();
+      setTimeout(() => (document.querySelector("#layarPelapor:not([hidden]) .pl-badan") || $("tugasSaya"))?.scrollIntoView({ behavior: "smooth", block: "start" }), 380);
+      return;
+    }
     if (nama === "pengguna") { $("btnPengawas").click(); if (!dariRiwayat) history.pushState({ lyr: nama }, "", "#pengguna"); return; }
     const l = layar[nama]; if (!l) return;
     if (aktif && aktif !== l) aktif.hidden = true;
@@ -202,10 +208,11 @@
     dilihat = [...new Set([...(dilihat || []), ...daftar.flatMap((x) => x.alias ? [x.kunci, x.alias] : [x.kunci])])].slice(-400); simpan.set(DILIHAT, dilihat);
     if (!baru.length) return;
     const satu = baru[0], judul = baru.length > 1 ? `${baru.length} pemberitahuan baru` : satu.judul;
-    toast(judul, baru.length > 1 ? baru.map((x) => x.judul).join(", ") : satu.isi, "lonceng", () => buka(satu.layar));
+    toast(judul, baru.length > 1 ? "Pencet untuk lihat semuanya." : satu.isi, "lonceng", () => buka(satu.layar));
     umumkan(baru.some((x) => x.layar === "trigger") ? "ALR, ada info jalan" : "ALR, pesan masuk");
-    notifHp(judul, baru.length > 1 ? baru.map((x) => x.judul).join(", ") : satu.isi, satu.layar);
+    notifHp(judul, baru.length > 1 ? "Pencet untuk lihat semuanya." : satu.isi, satu.layar);
   }
+  window.ALR_periksa = periksa;       // dipakai pelapor.js: tugas baru sesuai peran masuk lonceng + Kotak masuk
   const ucapSta = (s) => `KM ${Math.floor(s)}${Math.round((s % 1) * 10) ? " koma " + Math.round((s % 1) * 10) : ""}`;
   function dariRingkasan(ring) {
     nTrig = Math.max(nTrig, (ring.trigger || []).length); angkaUbin();
@@ -215,12 +222,12 @@
   // laporan punya rid (dari aplikasi/WA): kunci "rid-..." dipakai juga oleh data Supabase, jadi tidak berbunyi dua kali
   const kunciLap = (i) => { const m = String(i._teks || i.body || "").match(/"rid":"([a-z0-9]+)"/); return m ? { kunci: "rid-" + m[1], alias: "issue-" + i.number } : { kunci: "issue-" + i.number }; };
   // laporan yang baru dikirim langsung tercatat di Supabase (sebelum jadi tiket GitHub 5-60 menit kemudian): lonceng langsung bunyi
-  const NAMA_JENIS = { inspeksi: "inspeksi", logistik: "logistik", rm: "pekerjaan RM", lainnya: "hujan / lainnya" };
+  const NAMA_JENIS = { inspeksi: "inspeksi", logistik: "logistik", rm: "perbaikan jalan", lainnya: "hujan / lainnya" };
   async function dariSupabase() {
     if (!window.ALR_db || !(await window.ALR_db.aktif())) return [];
     const sejak = new Date(Date.now() - 2 * 864e5).toISOString();
     const rows = await window.ALR_db.minta(`laporan?select=rid,jenis,judul,pelapor,tim,waktu&rid=not.is.null&waktu=gte.${sejak}&order=waktu.desc&limit=50`) || [];
-    return rows.map((x) => ({ kunci: "rid-" + x.rid, layar: "laporan", judul: `ALR: Laporan ${NAMA_JENIS[x.jenis] || ""} baru`.replace(/\s+/g, " "),
+    return rows.filter((x) => !/^\[(VALIDASI|UPDATE)\]/.test(x.judul || "")).map((x) => ({ kunci: "rid-" + x.rid, layar: "laporan", judul: `ALR: Laporan ${NAMA_JENIS[x.jenis] || ""} baru`.replace(/\s+/g, " "),
       isi: `${String(x.judul || "").replace(/^\[[A-Z ]+\]\s*/, "")}${x.pelapor ? " · " + x.pelapor : ""}` }));
   }
   const cekSupabase = () => dariSupabase().then((d) => d.length && periksa(d)).catch(() => {});
