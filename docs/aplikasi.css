@@ -114,7 +114,7 @@ rect.kotak-km:hover { opacity: .85; }
 .toast-wadah { position: fixed; top: max(10px, env(safe-area-inset-top)); left: 10px; right: 10px; z-index: 5000; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
 .toast { pointer-events: auto; width: 100%; max-width: 520px; display: flex; gap: 12px; align-items: center; background: rgba(35,40,42,.96); color: #fff; border-radius: 18px; padding: 12px 14px;
   box-shadow: 0 10px 30px rgba(0,0,0,.35); border-left: 6px solid var(--kuning); transform: translateY(-140%); opacity: 0; transition: transform .4s var(--geser), opacity .3s; }
-.toast.masuk { transform: none; opacity: 1; }
+.toast.tampil { transform: none; opacity: 1; }
 .toast img { width: 44px; height: 44px; border-radius: 11px; flex-shrink: 0; }
 .toast small { display: block; font: 600 12.5px var(--isi); color: #B9C0B9; }
 .toast b { display: block; font: 700 19px/1.15 var(--judul); }

@@ -22,13 +22,13 @@
 <link rel="stylesheet" href="style.css?v=202611252300">
 <link rel="stylesheet" href="kondisi.css?v=202611240419">
 <link rel="stylesheet" href="cuaca.css?v=202611252130">
-<link rel="stylesheet" href="aplikasi.css?v=202611301700">
+<link rel="stylesheet" href="aplikasi.css?v=202612252230">
 <link rel="stylesheet" href="beranda.css?v=202611301700">
 <link rel="stylesheet" href="warna.css?v=202611251000">
-<link rel="stylesheet" href="lapor.css?v=202611301700">
+<link rel="stylesheet" href="lapor.css?v=202612252230">
 <link rel="stylesheet" href="database.css?v=202611301700">
 <link rel="stylesheet" href="masuk.css?v=202611261310">
-<link rel="stylesheet" href="pelapor.css?v=202611301700">
+<link rel="stylesheet" href="pelapor.css?v=202612252230">
 </head>
 <body>
 <div id="splash" aria-hidden="true"><div class="sp-isi"><span class="sp-logo"><img src="ikon/logo_alr.png" alt=""></span><b>ALR</b><small>Jalan hauling BSR ke 107</small><i class="sp-bar"><i></i></i></div></div>
@@ -89,12 +89,13 @@
     </section>
 
     <section class="blok lapor-cepat" aria-label="Buat laporan">
-      <button type="button" class="lc" data-lapor="inspeksi"><span data-ikon="inspeksi"></span><b>Inspeksi jalan</b><small>CH GPE / WHL</small></button>
-      <button type="button" class="lc" data-lapor="logistik"><span data-ikon="logistik"></span><b>Logistik</b><small>Material &amp; solar</small></button>
-      <button type="button" class="lc" data-lapor="rm"><span data-ikon="rm"></span><b>Pekerjaan RM</b><small>Perbaikan jalan</small></button>
+      <button type="button" class="lc" data-lapor="inspeksi"><span data-ikon="inspeksi"></span><b>Jalan rusak</b><small>Foto &amp; lokasi</small></button>
+      <button type="button" class="lc" data-lapor="logistik"><span data-ikon="logistik"></span><b>Material</b><small>Batu, sirtu, solar</small></button>
+      <button type="button" class="lc" data-lapor="rm"><span data-ikon="rm"></span><b>Perbaikan</b><small>Alat &amp; hasilnya</small></button>
     </section>
     <section class="blok menu-kartu">
       <div class="menu" id="menu">
+        <button type="button" class="mi" data-buka="rekap"><span class="u-gb" data-ikon="laporan"></span><b>Laporan Jalan</b></button>
         <button type="button" class="mi" data-buka="keputusan"><span class="u-gb" data-ikon="keputusan"></span><i class="u-badge" id="ubinKep" hidden>0</i><b>Keputusan</b></button>
         <button type="button" class="mi" data-buka="trigger"><span class="u-gb" data-ikon="trigger"></span><i class="u-badge" id="ubinTrig" hidden>0</i><b>Trigger</b></button>
         <button type="button" class="mi" data-buka="km"><span class="u-gb" data-ikon="km"></span><b>Per KM</b></button>
@@ -102,7 +103,7 @@
         <button type="button" class="mi" data-buka="rr"><span class="u-gb" data-ikon="rr"></span><b>RR &amp; traksi</b></button>
         <button type="button" class="mi" data-buka="hujan"><span class="u-gb" data-ikon="hujan"></span><b>Hujan</b></button>
         <button type="button" class="mi" data-buka="grafik"><span class="u-gb" data-ikon="grafik"></span><b>Nilai jalan</b></button>
-        <button type="button" class="mi" data-buka="laporan"><span class="u-gb" data-ikon="laporan"></span><i class="u-badge" id="ubinLap" hidden>0</i><b>Laporan</b></button>
+        <button type="button" class="mi" data-buka="laporan"><span class="u-gb" data-ikon="inspeksi"></span><i class="u-badge" id="ubinLap" hidden>0</i><b>Isian lapangan</b></button>
         <button type="button" class="mi" data-buka="database"><span class="u-gb" data-ikon="database"></span><i class="u-badge baru">Baru</i><b>Database</b></button>
         <button type="button" class="mi" data-buka="pengguna"><span class="u-gb" data-ikon="pengguna"></span><b>Pengguna</b></button>
       </div>
@@ -181,7 +182,7 @@
   <div class="lyr-badan"><div class="lyr-filter"></div>
     <section class="kartu-lyr">
       <h3><span class="tgb" style="background:var(--merah-muda);color:var(--merah)"><svg class="ik"><use href="#i-awas"/></svg></span>Trigger jalan merah</h3>
-      <p class="kecil">Muncul otomatis kalau beberapa unit melambat atau tertahan di segmen yang sama. Alurnya: <b>dicek</b> tim inspeksi, <b>minta material</b> ke Logistik, <b>dikerjakan</b> RM, lalu <b>selesai</b>.</p>
+      <p class="kecil">Muncul otomatis kalau beberapa unit melambat atau tertahan di segmen yang sama. Tim lapangan mengecek ke lokasi: kalau rusak dilaporkan, kalau normal ditutup.</p>
       <div id="listTrig"><p class="kecil">Tidak ada trigger.</p></div>
     </section>
     <section class="kartu-lyr">
@@ -196,12 +197,12 @@
   <div class="lyr-badan"><div class="lyr-filter"></div>
     <section class="kartu-lyr">
       <div class="lap-buat">
-        <button type="button" class="lc" data-lapor="inspeksi"><span data-ikon="inspeksi"></span><b>Inspeksi</b></button>
-        <button type="button" class="lc" data-lapor="logistik"><span data-ikon="logistik"></span><b>Logistik</b></button>
-        <button type="button" class="lc" data-lapor="rm"><span data-ikon="rm"></span><b>Pekerjaan RM</b></button>
+        <button type="button" class="lc" data-lapor="inspeksi"><span data-ikon="inspeksi"></span><b>Jalan rusak</b></button>
+        <button type="button" class="lc" data-lapor="logistik"><span data-ikon="logistik"></span><b>Material</b></button>
+        <button type="button" class="lc" data-lapor="rm"><span data-ikon="rm"></span><b>Perbaikan</b></button>
         <button type="button" class="lc" data-lapor="lainnya"><span data-ikon="hujan"></span><b>Hujan / lainnya</b></button>
       </div>
-      <div class="lap-saring" role="group" aria-label="Jenis laporan"><button type="button" class="aktif" data-saring="semua">Semua</button><button type="button" data-saring="inspeksi">Inspeksi</button><button type="button" data-saring="logistik">Logistik</button><button type="button" data-saring="rm">RM</button><button type="button" data-saring="lainnya">Lainnya</button></div>
+      <div class="lap-saring" role="group" aria-label="Jenis laporan"><button type="button" class="aktif" data-saring="semua">Semua</button><button type="button" data-saring="inspeksi">Jalan rusak</button><button type="button" data-saring="logistik">Material</button><button type="button" data-saring="rm">Perbaikan</button><button type="button" data-saring="lainnya">Lainnya</button></div>
       <div class="lap-periode" role="group" aria-label="Rentang waktu"><button type="button" data-lp="1">Hari ini</button><button type="button" class="aktif" data-lp="7">7 hari</button><button type="button" data-lp="30">1 bulan</button><button type="button" data-lp="rentang">Pilih tanggal</button></div>
       <div class="lap-rentang" id="lapRentang" hidden><label>Dari<input type="date" id="lapDari" class="lp-input"></label><label>Sampai<input type="date" id="lapSampai" class="lp-input"></label></div>
       <div class="lap-ekspor"><span id="lapJumlah">0 laporan</span><button type="button" data-ekspor="xlsx"><b class="xl">X</b>Excel</button><button type="button" data-ekspor="pdf"><b class="pd">P</b>PDF</button><button type="button" data-ekspor="jpg"><b class="jp">J</b>JPG</button></div>
@@ -209,6 +210,11 @@
       <div id="listLap"><p class="kecil">Belum ada laporan.</p></div>
     </section>
   </div>
+</section>
+<section class="lyr kondisi" id="lyr-rekap" hidden aria-labelledby="lyrJ-rekap">
+  <div class="lyr-atas"><button type="button" class="kembali" data-tutup><svg class="ik"><use href="#i-kiri"/></svg><span>Kembali</span></button>
+    <h2 id="lyrJ-rekap"><span class="lyr-gb" style="--w:#0B4EA2"><svg class="ik"><use href="#i-daftar"/></svg></span>Laporan Jalan</h2></div>
+  <div class="lyr-badan"><div id="rekapIsi" class="rj"></div></div>
 </section>
 <section class="lyr kondisi" id="lyr-keputusan" hidden aria-labelledby="lyrJ-keputusan">
   <div class="lyr-atas"><button type="button" class="kembali" data-tutup><svg class="ik"><use href="#i-kiri"/></svg><span>Kembali</span></button>
@@ -403,18 +409,19 @@
 <script src="ikon.js?v=202611240419"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
-<script src="app.js?v=202611301700"></script>
+<script src="app.js?v=202612252230"></script>
 <script src="rr.js?v=202611240419"></script>
 <script src="grafik.js?v=202611240419"></script>
 <script src="cuaca.js?v=202611252130"></script>
-<script src="aplikasi.js?v=202611301700"></script>
+<script src="aplikasi.js?v=202612252230"></script>
 <script src="beranda.js?v=202611301700"></script>
 <script src="supabase.js?v=202611250930"></script>
 <script src="masuk.js?v=202611261300"></script>
-<script src="lapor.js?v=202611301700"></script>
-<script src="keputusan.js?v=202611261700"></script>
-<script src="alur.js?v=202611301700"></script>
-<script src="pelapor.js?v=202611301700"></script>
-<script src="database.js?v=202611301700"></script>
+<script src="lapor.js?v=202612252230"></script>
+<script src="keputusan.js?v=202612252230"></script>
+<script src="alur.js?v=202612252230"></script>
+<script src="pelapor.js?v=202612252230"></script>
+<script src="database.js?v=202612252230"></script>
+<script src="rekap.js?v=202612252230"></script>
 </body>
 </html>

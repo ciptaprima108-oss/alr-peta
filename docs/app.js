@@ -23,6 +23,8 @@
   const lapisSTAkecil = L.layerGroup();               // label tiap 1 km, muncul kalau di-zoom
   map.on("zoomend", () => { if (map.getZoom() >= 14 && map.hasLayer(lapisSTA)) lapisSTAkecil.addTo(map); else lapisSTAkecil.remove(); });
   const lapisTiket = L.layerGroup().addTo(map);
+  const ukurPin = () => map.getContainer().classList.toggle("peta-jauh", (map.getZoom() ?? 0) < 14);   // dilihat dari jauh: pin kecil, supaya jalannya tetap kelihatan
+  map.on("zoomend", ukurPin); ukurPin();
   const kontrolLapis = L.control.layers({ "Satelit": satelit, "Peta jalan": jalanOSM }, { "Label STA": lapisSTA, "Tiket & laporan": lapisTiket }, { position: "topright" }).addTo(map);
   window.ALR_PETA = { map, kontrolLapis };   // dipakai cuaca.js (lapis hujan per KM)
   L.control.scale({ imperial: false }).addTo(map);
@@ -188,7 +190,7 @@
     $("listTrig").innerHTML = trig.length ? trig.map((i) => kartu(i, "trig")).join("") : `<p class="kecil">Tidak ada trigger.</p>`;
     $("listLap").innerHTML = lap.length ? lap.map((i) => kartu(i, "lap")).join("") : `<p class="kecil">Belum ada laporan.</p>`;
     for (const i of [...trig, ...lap]) {
-      if (!i._lok?.ll) continue;
+      if (!i._lok?.ll || i.state !== "open") continue;   // yang sudah beres tidak ditandai lagi di peta
       const isTrig = trig.includes(i);
       const ikon = isTrig ? pin(i._gambar.length ? "#2E7D32" : "#C8321F", i._gambar.length ? "kamera" : "awas", !i._gambar.length && i.state === "open") : pin("#2a78d6", "kamera");
       L.marker(i._lok.ll, { icon: ikon, zIndexOffset: 1000 }).bindPopup(

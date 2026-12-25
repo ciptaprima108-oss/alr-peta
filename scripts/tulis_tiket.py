@@ -18,7 +18,13 @@ def main():
     # Daftar issue GitHub telat beberapa detik setelah issue baru dibuat; tunggu sebentar
     # dan tambahkan issue terbaru yang belum muncul di daftar (cek nomor satu per satu).
     time.sleep(10)
-    issues = [i for i in gh("GET", "/issues?state=all&per_page=100&sort=created&direction=desc") if "pull_request" not in i]
+    # semua halaman, bukan 100 terbaru saja: temuan lama yang masih buka harus tetap ada (nomor PR ikut menghabiskan jatah 100)
+    issues = []
+    for hal in range(1, 21):
+        satu = gh("GET", f"/issues?state=all&per_page=100&page={hal}&sort=created&direction=desc")
+        issues += [i for i in satu if "pull_request" not in i]
+        if len(satu) < 100:
+            break
     ada = {i["number"] for i in issues}
     n = (max(ada) if ada else 0) + 1
     while True:
