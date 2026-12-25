@@ -21,7 +21,7 @@
 <link rel="stylesheet" href="tema.css?v=202611240419">
 <link rel="stylesheet" href="style.css?v=202611252300">
 <link rel="stylesheet" href="kondisi.css?v=202611240419">
-<link rel="stylesheet" href="cuaca.css?v=202611252130">
+<link rel="stylesheet" href="cuaca.css?v=202612260100">
 <link rel="stylesheet" href="aplikasi.css?v=202612252230">
 <link rel="stylesheet" href="beranda.css?v=202611301700">
 <link rel="stylesheet" href="warna.css?v=202611251000">
@@ -282,6 +282,9 @@
   <section class="cuaca-banner" id="cuacaBanner"><div><b>Memuat cuaca...</b></div></section>
   <h3 class="cuaca-sub">Sekarang &amp; 6 jam ke depan, per section</h3>
   <div class="cuaca-zona" id="cuacaZona"></div>
+  <h3 class="cuaca-sub">Hujan 3 hari ke depan</h3>
+  <div class="hujan3" id="hujan3"><p class="kecil">Memuat ramalan 3 hari...</p></div>
+  <p class="hujan3-ket"><b>Sehabis hujan 5 mm ke atas, rit isi cenderung lebih lama:</b> biasanya 2,3 jam jadi sekitar 3,4 jam (77 rit di 20 hari hujan, Okt sampai Des 2026). Ini kecenderungan, bukan kepastian.</p>
   <div class="cuaca-bawah">
     <div class="kg"><h3>Laporan hujan dari lapangan (2 jam terakhir)</h3>
       <div id="cuacaLapor"><p class="kecil">memuat...</p></div>
@@ -293,6 +296,7 @@
         <li><b>Foto awan satelit Himawari</b> (NASA/JMA): diperbarui tiap 10 menit, telat sekitar 40 menit, ketelitian sekitar 2 km. Awan berwarna di satelit = awan hujan.</li>
         <li><b>Model cuaca Open-Meteo</b>: untuk ramalan 6 jam ke depan, ketelitian sekitar 10 km, jadi cuma untuk perkiraan.</li>
         <li><b>Cek silang 5 model dunia</b> (Eropa, Jerman, Inggris, Amerika, Jepang): angka kecil "3/5" di bawah tiap jam = berapa model yang bilang hujan. Makin banyak yang setuju, makin bisa dipercaya.</li>
+        <li><b>BMKG</b>: jam hujan 3 hari ke depan untuk desa Gunung Kembang, dekat jalan ALR. BMKG tidak membagikan angka mm.</li>
       </ol>
       <p class="kecil">Radar hujan gratis (RainViewer) tidak menjangkau ALR. Supaya lebih tepat, paling bagus pasang 1 alat penakar hujan kecil di tiap section.</p></div>
   </div>
@@ -413,6 +417,7 @@
 <script src="rr.js?v=202611240419"></script>
 <script src="grafik.js?v=202611240419"></script>
 <script src="cuaca.js?v=202611252130"></script>
+<script src="hujan3hari.js?v=202612260100"></script>
 <script src="aplikasi.js?v=202612252230"></script>
 <script src="beranda.js?v=202611301700"></script>
 <script src="supabase.js?v=202611250930"></script>

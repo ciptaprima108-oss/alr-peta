@@ -58,3 +58,13 @@
 .cz-cek.kuat { color: var(--biru); font-weight: 600; }
 .cj .cm { display: block; margin-top: 2px; font-size: 12px; font-style: normal; font-weight: 700; color: var(--pudar); }
 .cj .cm.kuat { color: var(--biru); }
+
+/* Hujan 3 hari ke depan (hujan3hari.js) */
+.hujan3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.h3 { background: var(--kertas); border-radius: 14px; padding: 14px; box-shadow: var(--bayang); border-top: 6px solid #2A78D6; }
+.h3-hari { display: block; font: 700 20px/1.1 var(--judul); }
+.h3 strong { display: block; font: 700 34px/1.1 var(--judul); margin-top: 6px; }
+.h3 span, .h3 small { display: block; font-size: 15px; color: var(--pudar); }
+.h3 p { margin: 8px 0 0; font-size: 16px; }
+.hujan3-ket { margin: 10px 0 0; font-size: 16px; }
+@media (max-width: 760px) { .hujan3 { grid-template-columns: 1fr; } }

@@ -93,6 +93,9 @@ jobs:
         if: steps.tarik.outputs.lanjut != 'false'
         run: cd scripts && python hitung_gps_rapat.py
 
+      - name: Ambil prakiraan BMKG
+        run: python scripts/ambil_bmkg.py
+
       - name: Simpan hasil ke repo
         if: steps.tarik.outputs.lanjut != 'false'
         run: |
