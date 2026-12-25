@@ -157,3 +157,5 @@ body.mode-pelapor #lpKeLap, body.mode-pelapor .lp-trig-aksi { display: none !imp
 .menu [hidden], .lapor-cepat [hidden], .lap-buat [hidden] { display: none !important; }
 .pl-st { justify-self: start; font: 700 14px var(--isi); font-style: normal; padding: 2px 10px; border-radius: 99px; }
 .pl-st.tunggu { background: #FFF4D6; color: #6B4A00; } .pl-st.ok { background: var(--hijau-muda, #E3F4E8); color: #1F8A4C; }
+/* laporan sudah masuk, nomor tiket belum ada (30 Nov 2026) */
+.pl-menyusul { margin: 2px 0 0; padding: 10px 12px; border-radius: 12px; background: var(--amber-muda, #FFF3D6); color: var(--tinta); font: 500 15px/1.4 var(--isi); }

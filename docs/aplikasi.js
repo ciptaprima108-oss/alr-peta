@@ -75,6 +75,11 @@
   const filter = document.querySelector("#filterSimpan .filter");
   let aktif = null;
   function buka(nama, dariRiwayat = false) {
+    if (nama === "tugas") {           // dari Kotak masuk: kembali ke Beranda, tunjukkan kartu Tugas saya
+      if (aktif) history.state?.lyr ? history.back() : tutup();
+      setTimeout(() => (document.querySelector("#layarPelapor:not([hidden]) .pl-badan") || $("tugasSaya"))?.scrollIntoView({ behavior: "smooth", block: "start" }), 380);
+      return;
+    }
     if (nama === "pengguna") { $("btnPengawas").click(); if (!dariRiwayat) history.pushState({ lyr: nama }, "", "#pengguna"); return; }
     const l = layar[nama]; if (!l) return;
     if (aktif && aktif !== l) aktif.hidden = true;
@@ -206,6 +211,7 @@
     umumkan(baru.some((x) => x.layar === "trigger") ? "ALR, ada info jalan" : "ALR, pesan masuk");
     notifHp(judul, baru.length > 1 ? baru.map((x) => x.judul).join(", ") : satu.isi, satu.layar);
   }
+  window.ALR_periksa = periksa;       // dipakai pelapor.js: tugas baru sesuai peran masuk lonceng + Kotak masuk
   const ucapSta = (s) => `KM ${Math.floor(s)}${Math.round((s % 1) * 10) ? " koma " + Math.round((s % 1) * 10) : ""}`;
   function dariRingkasan(ring) {
     nTrig = Math.max(nTrig, (ring.trigger || []).length); angkaUbin();
@@ -220,7 +226,7 @@
     if (!window.ALR_db || !(await window.ALR_db.aktif())) return [];
     const sejak = new Date(Date.now() - 2 * 864e5).toISOString();
     const rows = await window.ALR_db.minta(`laporan?select=rid,jenis,judul,pelapor,tim,waktu&rid=not.is.null&waktu=gte.${sejak}&order=waktu.desc&limit=50`) || [];
-    return rows.map((x) => ({ kunci: "rid-" + x.rid, layar: "laporan", judul: `ALR: Laporan ${NAMA_JENIS[x.jenis] || ""} baru`.replace(/\s+/g, " "),
+    return rows.filter((x) => !/^\[VALIDASI\]/.test(x.judul || "")).map((x) => ({ kunci: "rid-" + x.rid, layar: "laporan", judul: `ALR: Laporan ${NAMA_JENIS[x.jenis] || ""} baru`.replace(/\s+/g, " "),
       isi: `${String(x.judul || "").replace(/^\[[A-Z ]+\]\s*/, "")}${x.pelapor ? " · " + x.pelapor : ""}` }));
   }
   const cekSupabase = () => dariSupabase().then((d) => d.length && periksa(d)).catch(() => {});
